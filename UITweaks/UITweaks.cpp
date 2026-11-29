@@ -481,14 +481,10 @@ namespace
         box->requestCoordItem = MyGUI::newDelegate(&CoordItem);
         Tag(box, TAG_ROWS);
 
-        // Одной подмены делегата мало: ItemBox держит размер ячейки в
-        // своих метриках и пересчитывает их только при изменении
-        // размера или выравнивания. Дёрганье размера на пиксель не
-        // помогло - высота строк осталась прежней. setVerticalAlignment
-        // пересчитывает метрики безусловно, даже если значение то же.
-        box->setVerticalAlignment(box->getVerticalAlignment());
-
+        // ItemBox::setSize пересчитывает метрики и существующие ячейки
+        // даже при том же размере. Неизменное выравнивание этого не делает.
         const MyGUI::IntSize size = box->getSize();
+        box->setSize(size);
 
         if (g_debug)
         {
@@ -613,13 +609,38 @@ namespace
     }
 
 
+    void FitQueueRow(MyGUI::Widget* row)
+    {
+        // Kenshi_ItemListItem.layout задаёт высоту Root относительно ячейки
+        // в момент загрузки разметки. У уже созданных и новых строк после
+        // пересчёта ячеек могут остаться разные отступы. Рамка, текст,
+        // крестик и штатная полоса следуют за Root по высоте (VStretch).
+        const int minHeight = 23;
+        const int rowGap = 7;
+        if (g_rowHeight <= minHeight || !EndsWith(row->getName(), "_Root"))
+            return;
+
+        MyGUI::Widget* const cell = row->getParent();
+        if (cell == NULL || cell->getHeight() != g_rowHeight)
+            return;
+
+        const int height = (std::max)(minHeight, g_rowHeight - rowGap);
+        if (row->getHeight() != height)
+            row->setSize(row->getWidth(), height);
+    }
+
+
     void AlignBar(MyGUI::Widget* row, MyGUI::Widget* bar)
     {
         // Подложка - первый ребёнок строки, безымянный виджет со скином
         // Kenshi_Button1. Рамку рисует он, и по ней меряем. Нет надписи
         // со значением - разметка не та, какую мы знаем; не трогаем.
         MyGUI::Widget* const value = FindChild(row, "_ItemValue");
-        if (value == NULL || row->getChildCount() == 0)
+        if (value == NULL)
+            return;
+
+        FitQueueRow(row);
+        if (g_barInset <= 0)
             return;
 
         MyGUI::Widget* const plate = row->getChildAt(0);
@@ -1220,9 +1241,8 @@ namespace
             if (g_rowHeight > 0)
                 SetRowHeight(box);
 
-            // Строки создаются и пропадают, а долю игра переписывает -
-            // поэтому не один раз, а каждый кадр.
-            if (g_barInset > 0)
+            // Новые строки и текущий прогресс обрабатываем в одном обходе.
+            if (g_rowHeight > 0 || g_barInset > 0)
                 AlignBars(box, 0);
 
             // Внутри ящика очереди других очередей нет.
