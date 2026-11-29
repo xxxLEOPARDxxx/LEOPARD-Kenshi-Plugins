@@ -611,35 +611,53 @@ namespace
 
     void FitQueueRow(MyGUI::Widget* row, MyGUI::Widget* plate, MyGUI::Widget* value)
     {
-        if (g_rowHeight <= 23 || !EndsWith(row->getName(), "_Root"))
+        if (g_rowHeight <= 0 || !EndsWith(row->getName(), "_Root"))
             return;
 
         MyGUI::Widget* const cell = row->getParent();
         if (cell == NULL || cell->getHeight() != g_rowHeight)
             return;
 
+        MyGUI::Widget* const remove = FindChild(row, "_RemoveButton");
+        if (remove == NULL)
+            return;
+
         // Leave 3px between cells. Resizing Root alone preserves any
         // pixel insets its Stretch children received when first loaded.
         const int height = g_rowHeight - 3;
-        if (row->getHeight() == height && plate->getTop() + plate->getHeight() == height)
-            return;
-
-        MyGUI::Widget* const name = FindChild(row, "_ItemName");
-        MyGUI::Widget* const remove = FindChild(row, "_RemoveButton");
-        if (name == NULL || remove == NULL)
-            return;
-
-        if (row->getHeight() != height)
-            row->setSize(row->getWidth(), height);
-
-        MyGUI::Widget* const parts[] = { plate, name, value, remove };
-        for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); ++i)
+        if (g_rowHeight > 23 &&
+            (row->getHeight() != height || plate->getTop() + plate->getHeight() != height))
         {
-            MyGUI::Widget* const part = parts[i];
-            const int partHeight = height - part->getTop();
-            if (partHeight > 0 && part->getHeight() != partHeight)
-                part->setSize(part->getWidth(), partHeight);
+            MyGUI::Widget* const name = FindChild(row, "_ItemName");
+            if (name == NULL)
+                return;
+
+            if (row->getHeight() != height)
+                row->setSize(row->getWidth(), height);
+
+            MyGUI::Widget* const parts[] = { plate, name, value };
+            for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); ++i)
+            {
+                MyGUI::Widget* const part = parts[i];
+                const int partHeight = height - part->getTop();
+                if (partHeight > 0 && part->getHeight() != partHeight)
+                    part->setSize(part->getWidth(), partHeight);
+            }
         }
+
+        // The layout sizes RemoveButton as a fraction of the queue's width.
+        // Keep its skin, right edge and click handler. Use the same square
+        // in both queues, centred on the frame and clear of its click area.
+        const int right = remove->getLeft() + remove->getWidth();
+        const int room = right - (plate->getLeft() + plate->getWidth());
+        const int side = (std::min)(27, (std::min)(plate->getHeight(), room));
+        if (side <= 0)
+            return;
+
+        const MyGUI::IntCoord square(right - side,
+            plate->getTop() + (plate->getHeight() - side) / 2, side, side);
+        if (remove->getCoord() != square)
+            remove->setCoord(square);
     }
 
 

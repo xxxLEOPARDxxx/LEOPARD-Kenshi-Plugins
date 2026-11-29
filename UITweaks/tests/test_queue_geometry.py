@@ -121,13 +121,15 @@ fixture += "\n".join(map(function, ("SetRowHeight", "FitQueueRow", "AlignBar", "
 fixture += r'''
 struct QueueRow {
     MyGUI::Widget cell, row, plate, name, value, remove, bar, fill;
-    QueueRow(int slot, int initial, int progress, const char* rowName = "1_Root") :
-        cell("Cell", 780, slot), row(rowName, 780, initial), plate("", 700, initial - 6),
+    QueueRow(int slot, int initial, int progress, const char* rowName = "1_Root",
+             int buttonWidth = 30, int width = 780) :
+        cell("Cell", width, slot), row(rowName, width, initial), plate("", width - 80, initial - 6),
         name("1_ItemName", 670, initial), value("1_ItemValue", 670, initial),
-        remove("1_RemoveButton", 30, initial - 6),
+        remove("1_RemoveButton", buttonWidth, initial - 6),
         bar("1_Progress", progress, 16), fill("fill", 0, 16) {
         cell.add(row); row.add(plate); row.add(name); row.add(value);
         row.add(remove); row.add(bar); row.add(fill);
+        remove.coord.left = width - buttonWidth;
     }
 };
 int main() {
@@ -161,23 +163,43 @@ int main() {
     assert(loaded.fill.changes == 1 && added.fill.changes == 1);
     assert(loaded.plate.changes == 1 && loaded.remove.changes == 1);
     assert(loaded.name.changes == 0 && loaded.value.changes == 0);
-    QueueRow recipe(30, 28, 0);
+    QueueRow recipe(30, 28, 0, "2_Root", 24, 630);
     craft.add(recipe.cell);
     g_barInset = 0;
     AlignBars(&craft, 0);
     assert(recipe.plate.getHeight() == 27 && recipe.bar.getAlpha() == 1 && recipe.fill.changes == 0);
+    if (loaded.remove.getWidth() != 27 || recipe.remove.getWidth() != 27) {
+        puts("FAIL: close buttons in unequal queue widths must have the same square geometry");
+        return 1;
+    }
+    assert(loaded.remove.getLeft() + 27 == loaded.row.getWidth());
+    assert(recipe.remove.getLeft() + 27 == recipe.row.getWidth());
+    assert(recipe.remove.getHeight() == 27 && recipe.remove.getTop() == 0);
+    assert(recipe.remove.getLeft() >= recipe.plate.getWidth());
+    AlignBars(&craft, 0);
+    assert(recipe.remove.changes == 1);
     g_rowHeight = 0;
     QueueRow vanilla(24, 22, 0);
     AlignBars(&vanilla.cell, 0);
-    assert(vanilla.row.changes == 0);
+    assert(vanilla.row.changes == 0 && vanilla.remove.changes == 0);
     g_rowHeight = 16;
     QueueRow small(16, 15, 0);
     AlignBars(&small.cell, 0);
-    assert(small.row.getHeight() == 15);
+    assert(small.row.getHeight() == 15 && small.remove.getWidth() == 9 && small.remove.getHeight() == 9);
     g_rowHeight = 80;
     QueueRow tall(80, 75, 0);
     AlignBars(&tall.cell, 0);
     assert(tall.row.getHeight() == 77 && tall.plate.getHeight() == 77);
+    assert(tall.remove.getWidth() == 27 && tall.remove.getHeight() == 27);
+    assert(tall.remove.getTop() == 25);
+    QueueRow narrow(80, 75, 0);
+    narrow.plate.coord.width = 761;
+    AlignBars(&narrow.cell, 0);
+    assert(narrow.remove.getWidth() == 19 && narrow.remove.getLeft() == 761);
+    QueueRow fitted(80, 77, 0);
+    fitted.plate.coord.height = 77;
+    AlignBars(&fitted.cell, 0);
+    assert(fitted.row.changes == 0 && fitted.remove.getWidth() == 27);
     g_rowHeight = 30;
     QueueRow other(30, 29, 0, "OtherLayout"), drag(55, 51, 0);
     AlignBars(&other.cell, 0);
