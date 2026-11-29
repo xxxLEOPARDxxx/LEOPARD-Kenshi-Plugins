@@ -120,12 +120,13 @@ float BarShare(MyGUI::Widget* bar, float whole, MyGUI::Widget*) {
 fixture += "\n".join(map(function, ("SetRowHeight", "FitQueueRow", "AlignBar", "AlignBars")))
 fixture += r'''
 struct QueueRow {
-    MyGUI::Widget cell, row, plate, value, remove, bar, fill;
+    MyGUI::Widget cell, row, plate, name, value, remove, bar, fill;
     QueueRow(int slot, int initial, int progress, const char* rowName = "1_Root") :
-        cell("Cell", 780, slot), row(rowName, 780, initial), plate("", 700, initial),
-        value("1_ItemValue", 670, initial), remove("1_RemoveButton", 30, initial),
+        cell("Cell", 780, slot), row(rowName, 780, initial), plate("", 700, initial - 6),
+        name("1_ItemName", 670, initial), value("1_ItemValue", 670, initial),
+        remove("1_RemoveButton", 30, initial - 6),
         bar("1_Progress", progress, 16), fill("fill", 0, 16) {
-        cell.add(row); row.add(plate); row.add(value);
+        cell.add(row); row.add(plate); row.add(name); row.add(value);
         row.add(remove); row.add(bar); row.add(fill);
     }
 };
@@ -143,22 +144,28 @@ int main() {
     }
     assert(research.refreshes == 1 && craft.refreshes == 1);
     assert(!research.vertical && craft.vertical);
-    assert(loaded.row.getHeight() == 23 && loaded.cell.getHeight() == 30);
-    assert(loaded.remove.getHeight() == 23 && loaded.value.getHeight() == 23);
-    assert(loaded.fill.getHeight() == 11 && loaded.fill.getWidth() == 690);
-    assert(added.fill.getHeight() == 11 && added.fill.getWidth() == 345);
+    if (loaded.plate.getHeight() != 27 || loaded.remove.getHeight() != 27 ||
+        loaded.name.getHeight() != 27 || loaded.value.getHeight() != 27) {
+        puts("FAIL: frame, remove button and captions must fit the same 27px row");
+        return 1;
+    }
+    assert(loaded.row.getHeight() == 27 && loaded.cell.getHeight() == 30);
+    assert(loaded.fill.getHeight() == 15 && loaded.fill.getWidth() == 690);
+    assert(added.fill.getHeight() == 15 && added.fill.getWidth() == 345);
     assert(loaded.bar.getAlpha() == 0 && added.bar.getAlpha() == 0);
     for (int frame = 0; frame < 10; ++frame) {
         SetRowHeight(&research);
         AlignBars(&research, 0);
     }
-    assert(research.refreshes == 1 && loaded.row.changes == 1 && added.row.changes == 0);
+    assert(research.refreshes == 1 && loaded.row.changes == 1 && added.row.changes == 1);
     assert(loaded.fill.changes == 1 && added.fill.changes == 1);
+    assert(loaded.plate.changes == 1 && loaded.remove.changes == 1);
+    assert(loaded.name.changes == 0 && loaded.value.changes == 0);
     QueueRow recipe(30, 28, 0);
     craft.add(recipe.cell);
     g_barInset = 0;
     AlignBars(&craft, 0);
-    assert(recipe.row.getHeight() == 23 && recipe.bar.getAlpha() == 1 && recipe.fill.changes == 0);
+    assert(recipe.plate.getHeight() == 27 && recipe.bar.getAlpha() == 1 && recipe.fill.changes == 0);
     g_rowHeight = 0;
     QueueRow vanilla(24, 22, 0);
     AlignBars(&vanilla.cell, 0);
@@ -170,7 +177,7 @@ int main() {
     g_rowHeight = 80;
     QueueRow tall(80, 75, 0);
     AlignBars(&tall.cell, 0);
-    assert(tall.row.getHeight() == 73);
+    assert(tall.row.getHeight() == 77 && tall.plate.getHeight() == 77);
     g_rowHeight = 30;
     QueueRow other(30, 29, 0, "OtherLayout"), drag(55, 51, 0);
     AlignBars(&other.cell, 0);

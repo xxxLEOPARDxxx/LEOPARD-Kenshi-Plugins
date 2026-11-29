@@ -609,24 +609,37 @@ namespace
     }
 
 
-    void FitQueueRow(MyGUI::Widget* row)
+    void FitQueueRow(MyGUI::Widget* row, MyGUI::Widget* plate, MyGUI::Widget* value)
     {
-        // Kenshi_ItemListItem.layout задаёт высоту Root относительно ячейки
-        // в момент загрузки разметки. У уже созданных и новых строк после
-        // пересчёта ячеек могут остаться разные отступы. Рамка, текст,
-        // крестик и штатная полоса следуют за Root по высоте (VStretch).
-        const int minHeight = 23;
-        const int rowGap = 7;
-        if (g_rowHeight <= minHeight || !EndsWith(row->getName(), "_Root"))
+        if (g_rowHeight <= 23 || !EndsWith(row->getName(), "_Root"))
             return;
 
         MyGUI::Widget* const cell = row->getParent();
         if (cell == NULL || cell->getHeight() != g_rowHeight)
             return;
 
-        const int height = (std::max)(minHeight, g_rowHeight - rowGap);
+        // Leave 3px between cells. Resizing Root alone preserves any
+        // pixel insets its Stretch children received when first loaded.
+        const int height = g_rowHeight - 3;
+        if (row->getHeight() == height && plate->getTop() + plate->getHeight() == height)
+            return;
+
+        MyGUI::Widget* const name = FindChild(row, "_ItemName");
+        MyGUI::Widget* const remove = FindChild(row, "_RemoveButton");
+        if (name == NULL || remove == NULL)
+            return;
+
         if (row->getHeight() != height)
             row->setSize(row->getWidth(), height);
+
+        MyGUI::Widget* const parts[] = { plate, name, value, remove };
+        for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); ++i)
+        {
+            MyGUI::Widget* const part = parts[i];
+            const int partHeight = height - part->getTop();
+            if (partHeight > 0 && part->getHeight() != partHeight)
+                part->setSize(part->getWidth(), partHeight);
+        }
     }
 
 
@@ -639,11 +652,10 @@ namespace
         if (value == NULL)
             return;
 
-        FitQueueRow(row);
+        MyGUI::Widget* const plate = row->getChildAt(0);
+        FitQueueRow(row, plate, value);
         if (g_barInset <= 0)
             return;
-
-        MyGUI::Widget* const plate = row->getChildAt(0);
 
         const float whole = static_cast<float>(value->getWidth());
         const int room = plate->getWidth() - 2 * g_barInset;
