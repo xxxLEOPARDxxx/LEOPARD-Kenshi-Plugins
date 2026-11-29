@@ -8,6 +8,15 @@ source = (tests.parent / "UITweaks.cpp").read_text(encoding="utf-8-sig")
 out = tests / "_generated"
 out.mkdir(exist_ok=True)
 
+# An installed ItemBox delegate must retain a positive height until process exit.
+reload_settings = source.split("    void LoadSettings()", 1)[1].split("\n    }", 1)[0]
+assert '"QueueRowHeight"' not in reload_settings, "MCM reload can change an active ItemBox's height to zero"
+queue_setting = next(line for line in source.splitlines() if 'api->integer(api, "Tweaks", "QueueRowHeight"' in line)
+assert queue_setting.endswith("30, 0, 80, MCM_RESTART);"), "QueueRowHeight requires a restart"
+startup = source.split("__declspec(dllexport) void startPlugin()", 1)[1]
+assert startup.count('"QueueRowHeight"') == 1
+
+
 
 def function(name):
     start = source.find("    void " + name + "(")

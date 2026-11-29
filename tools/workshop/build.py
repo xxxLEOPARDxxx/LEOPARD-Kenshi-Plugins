@@ -79,13 +79,13 @@ ITEMS = [
     dict(mod="AssignedWorkers", title="Assigned Workers (QoL)", nexus=2191, version="9",
          tags=["GUI", "RE_Kenshi"], lang=True, drop=[],
          en='See who is assigned to a building, select idle characters and spot switched-off or unpowered player machines by red lightning markers.'),
-    dict(mod="BestMinimap", title="Best Minimap (QoL)", nexus=2242, version="5",
+    dict(mod="BestMinimap", title="Best Minimap (QoL)", nexus=2242, version="6",
          tags=["GUI", "RE_Kenshi"], lang=True, drop=[],
          en="A minimap in the corner of the screen on the game's own map picture: "
             "characters nearby, discovered towns, attack alerts, Map-markers and "
             "WantedMap marks, camera range; right click to send the selected, "
             "double click to move the camera."),
-    dict(mod="UITweaks", title="UI Tweaks (QoL)", nexus=2192, version="14",
+    dict(mod="UITweaks", title="UI Tweaks (QoL)", nexus=2192, version="15",
          tags=["GUI", "RE_Kenshi"], lang=True, drop=[],
          en='Interface fixes for queues, descriptions, squad panels and tooltips, plus fewer redundant name-label and status-bar updates. Works with vanilla and modded interfaces.'),
     dict(mod="PatientSelfAid", title="Patient Self Aid (QoL)", nexus=2193, version="6",

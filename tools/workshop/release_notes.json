@@ -52,13 +52,17 @@
     ]
   },
   "UITweaks": {
-    "version": "14",
-    "published_version": "13",
+    "version": "15",
+    "published_version": "14",
     "en": [
-      "Reduced startup work for crafting-window handling, tooltip updates, and inventory and interface events."
+      "At the default row height, research and crafting queues line up as soon as you open them after loading a save.",
+      "Both queues use matching square remove buttons, and labels fit inside their frames.",
+      "Queue row height now takes effect after a restart. Setting it to 0 safely restores the game’s default height."
     ],
     "ru": [
-      "Ускорена стартовая настройка обработки окон ремесла, подсказок и событий интерфейса и инвентаря."
+      "При стандартной высоте строки очередей исследований и ремесла выровнены уже при первом открытии после загрузки сохранения.",
+      "Кнопки удаления в обеих очередях одинаковые и квадратные, а подписи помещаются внутри рамок.",
+      "Изменение высоты строк применяется после перезапуска. Значение 0 безопасно возвращает штатную высоту."
     ]
   },
   "ModConfigMenu": {
@@ -174,17 +178,13 @@
     ]
   },
   "BestMinimap": {
-    "version": "5",
-    "published_version": "4",
+    "version": "6",
+    "published_version": "5",
     "en": [
-      "Joined the rectangular minimap and information strip in one game-style frame, removing the gap between them.",
-      "Centred the visible text and its shadow horizontally and vertically, with room for descenders and skin-specific margins.",
-      "Fixed stale town-icon references when the game replaces or destroys map widgets, including during long trips. The rendering worker is preserved."
+      "Aligned zoom and time below the minimap and added space around the text so letters and shadows stay fully visible."
     ],
     "ru": [
-      "Прямоугольная миникарта и информационная строка объединены общей игровой рамкой без зазора.",
-      "Видимый текст вместе с тенью центрируется по горизонтали и вертикали; нижние элементы букв и отступы скина помещаются целиком.",
-      "Исправлены устаревшие ссылки на значки городов при замене или удалении виджетов карты, в том числе на дальних переходах. Рабочий поток отрисовки сохранён."
+      "Подписи масштаба и времени под миникартой выровнены. У текста добавлены отступы, чтобы буквы и тени помещались целиком."
     ]
   },
   "Formations": {

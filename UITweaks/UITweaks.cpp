@@ -279,6 +279,7 @@ namespace
         fputs(";   queue box found and the sizes of every bar fill.\n", f);
         fputs("\n[Tweaks]\n", f);
         fputs("Enabled=1\n", f);
+        fputs("; Queue row height changes take effect after restarting the game.\n", f);
         fputs("QueueRowHeight=30\n", f);
         fputs("QueueBarInset=5\n", f);
         fputs("SquadPortraitRows=2\n", f);
@@ -313,8 +314,6 @@ namespace
 
         g_enabled =
             GetPrivateProfileIntA("Tweaks", "Enabled", 1, ini.c_str()) != 0;
-        g_rowHeight =
-            GetPrivateProfileIntA("Tweaks", "QueueRowHeight", 30, ini.c_str());
         g_barInset =
             GetPrivateProfileIntA("Tweaks", "QueueBarInset", 5, ini.c_str());
         g_squadRows =
@@ -359,11 +358,6 @@ namespace
             GetPrivateProfileIntA("Tweaks", "Debug", 0, ini.c_str()) != 0;
         KLocLog::SetEnabled(g_debug);
         UITSavePreviews::Configure(g_enabled && g_savePreviews, g_debug, g_saveDialogHeightPercent);
-
-        if (g_rowHeight < 0)
-            g_rowHeight = 0;
-        if (g_rowHeight > 80)
-            g_rowHeight = 80;
 
         if (g_barInset < 0)
             g_barInset = 0;
@@ -3768,7 +3762,7 @@ extern "C" __declspec(dllexport) void MCM_Describe(MCM_Api* api)
     api->section(api, Tr("General"));
     api->toggle(api, "Tweaks", "Enabled", Tr("Enabled"), Tr("Interface fixes that layouts cannot do. Each one can be turned off below."), 1, MCM_RESTART);
     api->section(api, Tr("Research and crafting queues"));
-    api->integer(api, "Tweaks", "QueueRowHeight", Tr("Row height, px"), Tr("Row height in the research and crafting queues. The game gives about 16 and Russian text does not fit. 0 - the game's height."), 30, 0, 80, 0);
+    api->integer(api, "Tweaks", "QueueRowHeight", Tr("Row height, px"), Tr("Row height in the research and crafting queues. The game gives about 16 and Russian text does not fit. 0 - the game's height."), 30, 0, 80, MCM_RESTART);
     api->integer(api, "Tweaks", "QueueBarInset", Tr("Bar inset, px"), Tr("Gap between the progress fill and the row frame. The plugin draws its own fill across the whole frame. 0 - the bar is left to the game."), 5, 0, 16, 0);
     api->section(api, Tr("Squads tab"));
     api->integer(api, "Tweaks", "SquadPortraitRows", Tr("Rows of portraits"), Tr("How many rows of portraits fit in a squad cell on the Squads tab without cutting. 0 - the game's height."), 2, 0, 6, 0);
@@ -3812,6 +3806,16 @@ __declspec(dllexport) void startPlugin()
     }
 
     LoadSettings();
+
+    // A live ItemBox owns the coordinate delegate until it is destroyed.
+    // Keep that delegate's height fixed until restart: MyGUI rejects zero.
+    const std::string ini = IniPath();
+    if (!ini.empty())
+    {
+        const int height = static_cast<int>(
+            GetPrivateProfileIntA("Tweaks", "QueueRowHeight", 30, ini.c_str()));
+        g_rowHeight = (std::max)(0, (std::min)(80, height));
+    }
 
     if (!g_enabled)
     {
