@@ -15,6 +15,7 @@ namespace Ogre { struct Vector3 { double x,y,z; Vector3(double a=0,double b=0,do
 int liveWidgets=0,createdWidgets=0,captionChanges=0,cameraReads=0;
 int skinHorizontal=4,skinVertical=2,nativeLineHeight=24,language=0;
 int skinLeft=2,skinTop=1,glyphTop=5,glyphOverhang=0,glyphLeft=1,fontQueries=0;
+int rasterShift=0;
 bool russianFooterMetrics=false;
 namespace MyGUI {
 struct IntCoord {
@@ -103,7 +104,7 @@ public:
     IntCoord rasterBounds(){if(!caption.size())return IntCoord();
         IntCoord r=getTextRegion();IntSize line=getTextSize();int x=r.left,y=r.top;
         if(alignment&Align::HCenter)x+=(r.width-line.width+(shadow?1:0))/2;
-        y=rasterLineTop();
+        y=rasterLineTop()+rasterShift;
         float pen=0,left=1e6f,top=1e6f,right=-1e6f,bottom=-1e6f;
         IFont* f=FontManager::getInstance().getByName(font);float scale=(float)fontHeight/f->getDefaultHeight();
         for(size_t i=0;i<caption.size();++i){GlyphInfo g=*f->getGlyphInfo(caption[i]);
@@ -170,7 +171,7 @@ int main(){int failures=0,checks=0;
     UpdateInfo(Ogre::Vector3(200,0,-150),1100);C(captionChanges==captions && cameraReads==1 && clockReads==1);
     UpdateInfo(Ogre::Vector3(200,0,-150),1251);C(captionChanges==captions+1 && cameraReads==2 && clockReads==1);
     g_infoFields=BestMinimapInfo::Clock;g_infoDirty=true;UpdateInfo(Ogre::Vector3(),1260);
-    C(g_infoHeight==PlacedInk(g_infoTextRefs[1].get()).height+24);C(PlacedInk(g_infoTextRefs[1].get()).top==12);
+    C(g_infoHeight==PlacedInk(g_infoTextRefs[1].get()).height+32);C(PlacedInk(g_infoTextRefs[1].get()).top==16);
     for(int i=0;i<4;++i)C(g_infoTextRefs[i].get()->getVisible()==(i==1));
     C(createdWidgets==6 && clockReads==1);
     g_infoFields=0;g_infoDirty=true;UpdateInfo(Ogre::Vector3(),1261);
@@ -303,19 +304,29 @@ int main(){int failures=0,checks=0;
     C(clock->caption[clock->caption.size()-5]=='1' && clock->caption[clock->caption.size()-4]=='9');
     C(zoom->getCoord().top+zoom->rasterLineTop()==clock->getCoord().top+clock->rasterLineTop());
     C(FitsRegion(zoom) && FitsRegion(clock));
-    C(PlacedInk(zoom).top==12);
+    C(PlacedInk(zoom).top==16);
     MyGUI::IntCoord clockInk=PlacedInk(clock);
-    C(clockInk.top+clockInk.height==g_infoHeight-12);
+    C(clockInk.top+clockInk.height==g_infoHeight-16);
+    // Allow a small mismatch between the ink used for layout and the final
+    // rendered glyphs without clipping to either TextBox or its footer.
+    for(rasterShift=-4;rasterShift<=4;rasterShift+=8){
+        C(FitsRegion(zoom));
+        C(FitsRegion(clock));
+        MyGUI::IntCoord a=PlacedInk(zoom),b=PlacedInk(clock);
+        C(a.top>=12 && b.top>=12);
+        C(a.top+a.height<=g_infoHeight-12 && b.top+b.height<=g_infoHeight-12);
+    }
+    rasterShift=0;
     g_infoFields=1;g_infoDirty=true;UpdateInfo(Ogre::Vector3(),10001);C(EnsureWidgets());
     MyGUI::IntCoord zoomInk=PlacedInk(zoom);
-    C(zoomInk.top==12 && zoomInk.top+zoomInk.height==g_infoHeight-12 && FitsRegion(zoom));
+    C(zoomInk.top==16 && zoomInk.top+zoomInk.height==g_infoHeight-16 && FitsRegion(zoom));
     viewWidth=80;gamePad=0;g_infoFields=9;g_infoDirty=true;
     C(EnsureWidgets());UpdateInfo(Ogre::Vector3(),10002);C(EnsureWidgets());
     zoom=g_infoTextRefs[0].get()->castType<MyGUI::TextBox>();clock=g_infoTextRefs[1].get()->castType<MyGUI::TextBox>();
     zoomInk=PlacedInk(zoom);clockInk=PlacedInk(clock);
     C(FitsRegion(zoom) && FitsRegion(clock));
-    C(zoomInk.top==12 && clockInk.top>=zoomInk.top+zoomInk.height+4);
-    C(clockInk.top+clockInk.height==g_infoHeight-12);
+    C(zoomInk.top==16 && clockInk.top>=zoomInk.top+zoomInk.height+4);
+    C(clockInk.top+clockInk.height==g_infoHeight-16);
     delete g_rootRef.get();C(liveWidgets==0);
     std::printf("%d actual info widget/WidgetRef lifecycle checks, %d failures\n",checks,failures);
     return failures?1:0;

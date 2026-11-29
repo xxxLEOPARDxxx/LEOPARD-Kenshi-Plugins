@@ -2131,9 +2131,11 @@ namespace
         const MyGUI::IntCoord& border, const MyGUI::UString& caption)
     {
         const MyGUI::IntSize measured = box->getTextSize();
+        const int verticalGuard = BestMinimapInfo::kVerticalTextGuard;
         BestMinimapInfo::TextMetrics result = {
-            { border.left, border.top, measured.width, measured.height },
-            measured.width + border.width, measured.height + border.height, border.top
+            { border.left, border.top + verticalGuard, measured.width, measured.height },
+            measured.width + border.width, measured.height + border.height + 2 * verticalGuard,
+            border.top + verticalGuard
         };
         MyGUI::IFont* const font = MyGUI::FontManager::getInstance().getByName(box->getFontName());
         if (font == NULL || caption.empty())
@@ -2170,7 +2172,9 @@ namespace
         const int lineWidth = Hi(0, measured.width - 1);
         const int lineHeight = box->getFontHeight();
         const int guardX = Hi(0, Hi(-inkLeft, inkRight - lineWidth));
-        const int guardY = Hi(0, Hi(-inkTop, inkBottom - lineHeight));
+        // Expand both sides so VCenter preserves the same native line origin
+        // relative to flow placement, with slack even when ink exactly fits.
+        const int guardY = verticalGuard + Hi(0, Hi(-inkTop, inkBottom - lineHeight));
         result.ink.left = border.left + guardX + inkLeft;
         result.ink.top = border.top + guardY + inkTop;
         result.ink.width = inkRight - inkLeft;

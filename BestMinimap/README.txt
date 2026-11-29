@@ -187,13 +187,14 @@ include the strip, while map texture, world projection and click bounds keep
 their original dimensions. TextBox::getTextSize supplies the nominal advance and line height at FontFor(22).
 GlyphInfo supplies the actual scaled glyph bounds, including bearings and the
 one-pixel shadow. Each row shares a font baseline and reserves the combined
-visible bounds of its captions. Each TextBox retains enough space for the full
-native line and any glyph overhang. Actual text-region origins and borders are
+visible bounds of its captions. Each TextBox keeps four spare pixels above and
+below the guarded native line without moving its baseline. The footer contains
+the complete vertical text viewport. Actual text-region origins and borders are
 respected even when asymmetric; no guessed
 glyph widths or empty grid columns. Narrow fields are shortened by UTF-32 code point
-with a natively measured ASCII-dot suffix. Row groups are centred; 12px margins
-clear the 9/10px vanilla and 7/7px Dark UI top/bottom corners. Panel mouse focus
-consumes clicks.
+with a natively measured ASCII-dot suffix. Row groups are centred with 12px
+side margins and at least 16px above and below the measured ink. Panel mouse
+focus consumes clicks.
 Local correction (2026-11-16): rectangular maps using the game frame now share
   one continuous native background and outer border with the information strip.
   The strip starts at the image's bottom edge; it has no second framed skin.

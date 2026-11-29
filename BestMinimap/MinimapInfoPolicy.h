@@ -35,6 +35,8 @@ namespace BestMinimapInfo
     // Vanilla thin-panel corners occupy 9px at the top and 10px at the bottom;
     // Dark UI uses 7px. Keep the glyphs and their shadow clear of either skin.
     const int kMargin = 12;
+    const int kVerticalTextGuard = 4;
+    const int kVerticalMargin = kMargin + kVerticalTextGuard;
 
     inline int AvailableWidth(int panelWidth)
     {
@@ -49,7 +51,9 @@ namespace BestMinimapInfo
         const int available = AvailableWidth(panelWidth);
         const int rowGap = 4;
         const int used = count < 4 ? count : 4;
-        int top = kMargin;
+        int top = kVerticalMargin;
+        int viewportTop = 0;
+        int viewportBottom = 0;
         for (int first = 0; first < used; )
         {
             int end = first;
@@ -82,12 +86,26 @@ namespace BestMinimapInfo
             {
                 layout.fields[field].left += rowLeft;
                 layout.fields[field].top += lineTop;
+                const int widgetTop = lineTop - metrics[field].lineTop;
+                const int widgetBottom = widgetTop + metrics[field].height;
+                if (widgetTop < viewportTop)
+                    viewportTop = widgetTop;
+                if (widgetBottom > viewportBottom)
+                    viewportBottom = widgetBottom;
             }
             top += inkBottom - inkTop + rowGap;
             ++layout.rows;
             first = end;
         }
-        layout.height = top - rowGap + kMargin;
+        const int nominalHeight = top - rowGap + kVerticalMargin;
+        // A tall text region can extend past the measured ink margins. Keep
+        // the complete padded viewport inside the footer and its ink centred.
+        const int bottomOverhang = viewportBottom - nominalHeight;
+        const int extra = -viewportTop > bottomOverhang ? -viewportTop : bottomOverhang;
+        layout.height = nominalHeight + 2 * extra;
+        if (extra > 0)
+            for (int field = 0; field < used; ++field)
+                layout.fields[field].top += extra;
         return layout;
     }
 
