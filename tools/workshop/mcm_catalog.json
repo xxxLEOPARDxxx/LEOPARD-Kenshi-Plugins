@@ -57,12 +57,12 @@
     "source_export": [
       {
         "path": "D:\\DEV\\Kenshi\\ours\\BestMinimap\\BestMinimap.cpp",
-        "line": 4007,
+        "line": 4016,
         "method": "direct"
       }
     ],
     "dll_export_verified": true,
-    "published_version": "5"
+    "published_version": "6"
   },
   {
     "package": "BuildModeGizmo",
@@ -302,12 +302,12 @@
     "source_export": [
       {
         "path": "D:\\DEV\\Kenshi\\ours\\UITweaks\\UITweaks.cpp",
-        "line": 3672,
+        "line": 3756,
         "method": "direct"
       }
     ],
     "dll_export_verified": true,
-    "published_version": "14"
+    "published_version": "15"
   },
   {
     "package": "WantedMap",

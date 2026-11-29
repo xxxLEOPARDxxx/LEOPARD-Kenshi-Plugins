@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-27",
+  "date": "2026-11-29",
   "mods": {
     "PatientSelfAid": {
       "nexus": 2193,
@@ -54,17 +54,17 @@
     "UITweaks": {
       "nexus": 2192,
       "workshop_id": 3812150876,
-      "version": "14",
-      "steam_version": "14",
-      "nexus_version": "14",
-      "nexus_confirmed_msk": "2026-11-22T00:40:00+03:00",
-      "nexus_archive_sha256": "1395d4ab8cb6ac42915b838ebd30c51c5456a3bff0d55d75dbb25be5b644ac43",
-      "nexus_dll_sha256": "8e040c77e4a26f67aa4e802a530b2f0fba74c4e0eded8757bb002e9bfb78efa4",
-      "published_msk": "2026-11-22T00:46:45.048670+03:00",
-      "steam_confirmed_msk": "2026-11-22T00:46:45.048670+03:00",
-      "archive_sha256": "1395d4ab8cb6ac42915b838ebd30c51c5456a3bff0d55d75dbb25be5b644ac43",
-      "dll_sha256": "8e040c77e4a26f67aa4e802a530b2f0fba74c4e0eded8757bb002e9bfb78efa4",
-      "bilingual_change_note_sha256": "ba44cf77398b236e72ce19199d126de1601f6ad9331e44c848350e569191f56f"
+      "version": "15",
+      "steam_version": "15",
+      "nexus_version": "15",
+      "nexus_confirmed_msk": "2026-11-29T19:57:58.637857+03:00",
+      "nexus_archive_sha256": "d62023cd5f4b4990f5fecdcec7c18938540ce776d6c784db959c505b5ff61121",
+      "nexus_dll_sha256": "1b7eb24d0f4e731fdbbfd383d8ed976825074b7b60a2b89bd21f1d31c3781a96",
+      "published_msk": "2026-11-29T19:58:13.200529+03:00",
+      "steam_confirmed_msk": "2026-11-29T19:58:13.200529+03:00",
+      "archive_sha256": "d62023cd5f4b4990f5fecdcec7c18938540ce776d6c784db959c505b5ff61121",
+      "dll_sha256": "1b7eb24d0f4e731fdbbfd383d8ed976825074b7b60a2b89bd21f1d31c3781a96",
+      "bilingual_change_note_sha256": "979a610ffe8595777481c1f6970dd2a3224a66985839cddc328cb770daa0249b"
     },
     "ModConfigMenu": {
       "nexus": 2202,
@@ -322,11 +322,17 @@
     "BestMinimap": {
       "nexus": 2242,
       "workshop_id": 3824087152,
-      "version": "5",
-      "archive_sha256": "3d14fba6de5757cd013db33fe414e19721df3d3b1e800dbdc5d85a4e8ac96cb3",
-      "dll_sha256": "28cf78e5edbbba23fc8fe69fd59265c22b6b55d35761188cebb2422214a91e9a",
-      "published_msk": "2026-11-17T18:16:07.139868+03:00",
-      "bilingual_change_note_sha256": "940571cae8272b2ddfe00fff342ed5ae264bf84d843f9a299c4b476e80116004"
+      "version": "6",
+      "archive_sha256": "805beb296cacf58e2521246b351578f01abd8bd06483b247fa9da3c38ace2369",
+      "dll_sha256": "d57c73817962a611675dabba4d56450ab810cb66592fd9a0911f9f243dffa321",
+      "published_msk": "2026-11-29T19:58:06.555886+03:00",
+      "bilingual_change_note_sha256": "9e2aea0e23e3e40190bbbb0c094c65766c4af2c5073b12eb37f016706c9599c8",
+      "nexus_version": "6",
+      "steam_version": "6",
+      "nexus_confirmed_msk": "2026-11-29T19:57:58.637857+03:00",
+      "steam_confirmed_msk": "2026-11-29T19:58:06.555886+03:00",
+      "nexus_archive_sha256": "805beb296cacf58e2521246b351578f01abd8bd06483b247fa9da3c38ace2369",
+      "nexus_dll_sha256": "d57c73817962a611675dabba4d56450ab810cb66592fd9a0911f9f243dffa321"
     },
     "TauntExpansion": {
       "nexus": 2265,
