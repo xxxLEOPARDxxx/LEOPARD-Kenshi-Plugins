@@ -19,12 +19,11 @@ namespace BestMinimapInfo
         int left, top, width, height;
     };
 
-    // Visible glyph+shadow bounds inside a larger, unclipped TextBox. The
-    // renderer aligns its nominal line; flow layout aligns this visible area.
+    // Visible glyph+shadow bounds and the native line origin inside a TextBox.
     struct TextMetrics
     {
         FieldRect ink;
-        int width, height;
+        int width, height, lineTop;
     };
 
     struct FlowLayout
@@ -33,58 +32,62 @@ namespace BestMinimapInfo
         int rows, height;
     };
 
-    // The caller supplies native TextBox measurements, not guessed glyph widths.
-    inline FlowLayout Flow(const int* widths, const int* heights, int count, int panelWidth)
+    // Vanilla thin-panel corners occupy 9px at the top and 10px at the bottom;
+    // Dark UI uses 7px. Keep the glyphs and their shadow clear of either skin.
+    const int kMargin = 12;
+
+    inline int AvailableWidth(int panelWidth)
+    {
+        return panelWidth > 2 * kMargin ? panelWidth - 2 * kMargin : 1;
+    }
+
+    inline FlowLayout Flow(const TextMetrics* metrics, int count, int panelWidth)
     {
         FlowLayout layout = {};
         if (count <= 0)
             return layout;
-        // Vanilla thin-panel corners occupy 9px at the top and 10px at
-        // the bottom; Dark UI uses 7px. Twelve pixels leave a clear text gap
-        // beyond both skins, including the measured text/shadow rectangle.
-        const int margin = 12;
-        const int available = panelWidth > 2 * margin ? panelWidth - 2 * margin : 1;
-        int left = margin;
-        int top = margin;
-        int rowHeight = 0;
-        layout.rows = 1;
-        for (int field = 0; field < count && field < 4; ++field)
-        {
-            int width = widths[field] > 0 ? widths[field] : 1;
-            if (width > available)
-                width = available;
-            const int height = heights[field] > 0 ? heights[field] : 22;
-            if (left > margin && left + width > panelWidth - margin)
-            {
-                left = margin;
-                top += rowHeight + 4;
-                rowHeight = 0;
-                ++layout.rows;
-            }
-            FieldRect& rect = layout.fields[field];
-            rect.left = left;
-            rect.top = top;
-            rect.width = width;
-            rect.height = height;
-            left += width + 12;
-            if (height > rowHeight)
-                rowHeight = height;
-        }
-        layout.height = top + rowHeight + margin;
-        // Centre each measured row as one group. Inter-field spacing stays
-        // fixed, with no columns or stretched blank gaps between fields.
+        const int available = AvailableWidth(panelWidth);
+        const int rowGap = 4;
         const int used = count < 4 ? count : 4;
+        int top = kMargin;
         for (int first = 0; first < used; )
         {
             int end = first;
-            while (end + 1 < used && layout.fields[end + 1].top == layout.fields[first].top)
-                ++end;
-            const int rowWidth = layout.fields[end].left + layout.fields[end].width - margin;
-            const int shift = (panelWidth - rowWidth) / 2 - margin;
-            for (int field = first; field <= end; ++field)
-                layout.fields[field].left += shift;
-            first = end + 1;
+            int rowWidth = 0;
+            int inkTop = metrics[first].ink.top - metrics[first].lineTop;
+            int inkBottom = inkTop;
+            for (; end < used; ++end)
+            {
+                const TextMetrics& text = metrics[end];
+                const int width = text.ink.width < 1 ? 1 : (text.ink.width > available ? available : text.ink.width);
+                const int left = end == first ? 0 : rowWidth + 12;
+                if (left + width > available)
+                    break;
+                FieldRect& rect = layout.fields[end];
+                rect.left = left;
+                rect.top = text.ink.top - text.lineTop;
+                rect.width = width;
+                rect.height = text.ink.height;
+                rowWidth = left + width;
+                if (rect.top < inkTop)
+                    inkTop = rect.top;
+                if (rect.top + rect.height > inkBottom)
+                    inkBottom = rect.top + rect.height;
+            }
+            // Align the common font line across the row, then reserve the
+            // combined ink bounds so ascenders and descenders stay visible.
+            const int rowLeft = (panelWidth - rowWidth) / 2;
+            const int lineTop = top - inkTop;
+            for (int field = first; field < end; ++field)
+            {
+                layout.fields[field].left += rowLeft;
+                layout.fields[field].top += lineTop;
+            }
+            top += inkBottom - inkTop + rowGap;
+            ++layout.rows;
+            first = end;
         }
+        layout.height = top - rowGap + kMargin;
         return layout;
     }
 

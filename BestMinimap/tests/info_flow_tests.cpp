@@ -6,23 +6,25 @@ int main()
     int checks = 0;
     int failures = 0;
 #define C(condition) do { ++checks; if (!(condition)) { ++failures; std::printf("FAIL line %d: %s\n", __LINE__, #condition); } } while (0)
-    const int widths[4] = { 120, 100, 210, 88 };
-    const int heights[4] = { 20, 20, 20, 20 };
-    BestMinimapInfo::FlowLayout layout = BestMinimapInfo::Flow(widths, heights, 4, 420);
+    const BestMinimapInfo::TextMetrics metrics[4] = {
+        { {0, 4, 120, 20}, 120, 28, 2 }, { {0, 4, 100, 20}, 100, 28, 2 },
+        { {0, 4, 210, 20}, 210, 28, 2 }, { {0, 4, 88, 20}, 88, 28, 2 }
+    };
+    BestMinimapInfo::FlowLayout layout = BestMinimapInfo::Flow(metrics, 4, 420);
     C(layout.rows == 2);
     C(layout.height == 68);
     C(layout.fields[0].left == 94 && layout.fields[1].left == 226);
     C(layout.fields[2].left == 55 && layout.fields[3].left == 277);
     C(layout.fields[2].top == 36);
-    layout = BestMinimapInfo::Flow(widths, heights, 1, 420);
+    layout = BestMinimapInfo::Flow(metrics, 1, 420);
     C(layout.rows == 1 && layout.height == 44 && layout.fields[0].left == 150);
-    layout = BestMinimapInfo::Flow(widths, heights, 0, 420);
+    layout = BestMinimapInfo::Flow(metrics, 0, 420);
     C(layout.rows == 0 && layout.height == 0);
     for (int width = 80; width <= 420; width += 10)
     {
         for (int count = 1; count <= 4; ++count)
         {
-            layout = BestMinimapInfo::Flow(widths, heights, count, width);
+            layout = BestMinimapInfo::Flow(metrics, count, width);
             C(layout.rows >= 1 && layout.rows <= count);
             for (int first = 0; first < count; )
             {
@@ -45,6 +47,17 @@ int main()
             }
         }
     }
+    // Each wrapped row can contain two captions with different ink bounds.
+    const BestMinimapInfo::TextMetrics mixed[4] = {
+        { {0, 3, 55, 14}, 55, 25, 5 }, { {0, 9, 65, 16}, 65, 27, 6 },
+        { {0, 14, 65, 20}, 65, 39, 3 }, { {0, 1, 60, 25}, 60, 30, 3 }
+    };
+    layout = BestMinimapInfo::Flow(mixed, 4, 170);
+    C(layout.rows == 2 && layout.height == 82);
+    C(layout.fields[0].top == 12 && layout.fields[1].top == 17);
+    C(layout.fields[3].top == 37 && layout.fields[2].top == 50);
+    C(layout.fields[0].left == 19 && layout.fields[1].left == 86);
+    C(layout.fields[2].left == 16 && layout.fields[3].left == 93);
     std::printf("%d info flow/overflow checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

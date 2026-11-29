@@ -186,9 +186,10 @@ current interface skins, including their text colour. Root placement bounds
 include the strip, while map texture, world projection and click bounds keep
 their original dimensions. TextBox::getTextSize supplies the nominal advance and line height at FontFor(22).
 GlyphInfo supplies the actual scaled glyph bounds, including bearings and the
-one-pixel shadow. Row layout centres these visible bounds, while each TextBox
-retains enough space for the full native line and any glyph overhang. Actual
-text-region origins and borders are respected even when asymmetric; no guessed
+one-pixel shadow. Each row shares a font baseline and reserves the combined
+visible bounds of its captions. Each TextBox retains enough space for the full
+native line and any glyph overhang. Actual text-region origins and borders are
+respected even when asymmetric; no guessed
 glyph widths or empty grid columns. Narrow fields are shortened by UTF-32 code point
 with a natively measured ASCII-dot suffix. Row groups are centred; 12px margins
 clear the 9/10px vanilla and 7/7px Dark UI top/bottom corners. Panel mouse focus

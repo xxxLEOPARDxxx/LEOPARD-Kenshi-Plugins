@@ -15,6 +15,7 @@ namespace Ogre { struct Vector3 { double x,y,z; Vector3(double a=0,double b=0,do
 int liveWidgets=0,createdWidgets=0,captionChanges=0,cameraReads=0;
 int skinHorizontal=4,skinVertical=2,nativeLineHeight=24,language=0;
 int skinLeft=2,skinTop=1,glyphTop=5,glyphOverhang=0,glyphLeft=1,fontQueries=0;
+bool russianFooterMetrics=false;
 namespace MyGUI {
 struct IntCoord {
     int left,top,width,height;
@@ -82,6 +83,7 @@ public:
         g.width=width-1;g.advance=width-glyphLeft;g.bearingX=(float)glyphLeft;g.bearingY=(float)glyphTop;
         g.height=(float)(nativeLineHeight-glyphTop-4+glyphOverhang);
         if(c=='g' || c=='p' || c==0x440 || c==0x443)g.height+=3;
+        if(russianFooterMetrics && c==0x431){g.bearingY-=2;g.height+=2;} // The Cyrillic б rises above the digits.
         return &g;}
 };
 class FontManager {public:static FontManager& getInstance(){static FontManager f;return f;}IFont* getByName(const std::string&){++fontQueries;static IFont f;return &f;}};
@@ -95,12 +97,13 @@ public:
     const UString& getCaption(){return caption;}
     IntCoord getTextRegion(){return IntCoord(skinLeft,skinTop,getWidth()-skinHorizontal,getHeight()-skinVertical);}
     IntSize getTextSize(){float width=0;IFont* f=FontManager::getInstance().getByName(font);for(size_t i=0;i<caption.size();++i){GlyphInfo* g=f->getGlyphInfo(caption[i]);float scale=(float)fontHeight/f->getDefaultHeight();width+=g->bearingX*scale+g->advance*scale;}return IntSize((int)std::ceil(width)+(shadow?1:0),fontHeight+(shadow?1:0));}
+    int rasterLineTop(){IntCoord r=getTextRegion();return r.top+((alignment&Align::VCenter)?(r.height-fontHeight)/2:0);}
     // Independent rendering model follows native SimpleText/EditText: alignment
     // uses advance/line height, while quads use bearings and scaled ink bounds.
     IntCoord rasterBounds(){if(!caption.size())return IntCoord();
         IntCoord r=getTextRegion();IntSize line=getTextSize();int x=r.left,y=r.top;
         if(alignment&Align::HCenter)x+=(r.width-line.width+(shadow?1:0))/2;
-        if(alignment&Align::VCenter)y+=(r.height-fontHeight)/2;
+        y=rasterLineTop();
         float pen=0,left=1e6f,top=1e6f,right=-1e6f,bottom=-1e6f;
         IFont* f=FontManager::getInstance().getByName(font);float scale=(float)fontHeight/f->getDefaultHeight();
         for(size_t i=0;i<caption.size();++i){GlyphInfo g=*f->getGlyphInfo(caption[i]);
@@ -118,7 +121,7 @@ bool FitsRegion(MyGUI::TextBox* box){MyGUI::IntCoord i=box->rasterBounds(),r=box
 #include "info_widget_ref_under_test.h"
 WidgetRef g_rootRef,g_infoBackRef,g_infoTextRefs[4],g_backRef,g_imageRef;
 std::string g_infoCaptions[4];
-MyGUI::IntSize g_infoSizes[4];MyGUI::IntCoord g_infoRegions[4];BestMinimapInfo::TextMetrics g_infoMetrics[4];int g_infoLimits[4]={},g_infoHeight=0;bool g_infoFontReported=false,g_debug=false,g_infoJoinedFrame=false;
+int g_infoWidths[4];MyGUI::IntCoord g_infoRegions[4];BestMinimapInfo::TextMetrics g_infoMetrics[4];int g_infoLimits[4]={},g_infoHeight=0;bool g_infoFontReported=false,g_debug=false,g_infoJoinedFrame=false;
 void DebugLog(const std::string&){}
 DWORD g_infoAt=0,g_infoClockAt=0,g_infoClockWait=0;
 char g_infoClock[6]={};
@@ -184,10 +187,9 @@ int main(){int failures=0,checks=0;
     // Decode first, then clip code points. No byte fragments can survive.
     viewWidth=80;g_infoFields=BestMinimapInfo::Scale;g_infoDirty=true;
     InfoRow(g_infoBackRef.get(),0,"\xd0\x9c\xd0\xb0\xd1\x81\xd1\x88\xd1\x82\xd0\xb0\xd0\xb1:100%");
-    FitInfoField(0,BestMinimapInfo::FieldRect());
-    MyGUI::TextBox* box=g_infoTextRefs[0].get()->castType<MyGUI::TextBox>();C(box->caption.size()==0);
-    BestMinimapInfo::FieldRect clipped={12,12,64,32};FitInfoField(0,clipped);
-    C(box->caption.size()>=3);C(box->caption[box->caption.size()-1]=='.');C(FitsRegion(box));
+    MyGUI::TextBox* box=FitInfoCaption(0,0);C(box->caption.size()==0);
+    FitInfoCaption(0,64);
+    C(box->caption.size()>=3);C(box->caption[box->caption.size()-1]=='.');C(g_infoMetrics[0].ink.width<=64);
     delete root;C(g_rootRef.get()==NULL && g_infoBackRef.get()==NULL);C(liveWidgets==0);
     for(int i=0;i<4;++i)C(g_infoTextRefs[i].get()==NULL);
     root=new MyGUI::Widget;g_rootRef.set(root);g_infoDirty=true;g_infoFields=15;UpdateInfo(Ogre::Vector3(200,0,-150),3010);
@@ -203,9 +205,9 @@ int main(){int failures=0,checks=0;
             UpdateInfo(Ogre::Vector3(-999999999,0,999999999),4000);
             MyGUI::Widget* back=g_infoBackRef.get();C(liveWidgets<=6);C(back->getVisible());
             if(viewWidth==420)C(g_infoHeight<=2*(nativeLineHeight+skinVertical+2)+28);
-            int expectedWidths[4],expectedHeights[4],expectedCount=0,fieldIndex=0;
-            for(int i=0;i<4;++i)if(mask&flags[i]){expectedWidths[expectedCount]=g_infoSizes[i].width;expectedHeights[expectedCount++]=g_infoSizes[i].height;}
-            const BestMinimapInfo::FlowLayout expected=BestMinimapInfo::Flow(expectedWidths,expectedHeights,expectedCount,back->getWidth());
+            BestMinimapInfo::TextMetrics expectedMetrics[4];int expectedCount=0,fieldIndex=0;
+            for(int i=0;i<4;++i)if(mask&flags[i])expectedMetrics[expectedCount++]=g_infoMetrics[i];
+            const BestMinimapInfo::FlowLayout expected=BestMinimapInfo::Flow(expectedMetrics,expectedCount,back->getWidth());
             for(int i=0;i<4;++i){MyGUI::Widget* w=g_infoTextRefs[i].get();
                 if(!(mask&flags[i])){C(w==NULL || !w->getVisible());continue;}
                 MyGUI::TextBox* box=w->castType<MyGUI::TextBox>();const MyGUI::IntCoord r=PlacedInk(box);
@@ -214,8 +216,8 @@ int main(){int failures=0,checks=0;
                 C(FitsRegion(box));
                 const BestMinimapInfo::FieldRect& cell=expected.fields[fieldIndex++];
                 C(r.width<=cell.width && r.height<=cell.height);
-                C(r.left==cell.left+(cell.width-r.width)/2);
-                C(r.top==cell.top+(cell.height-r.height)/2);
+                C(r.left==cell.left);
+                C(r.top==cell.top);
             }
         }
         delete root;C(liveWidgets==0);
@@ -287,6 +289,34 @@ int main(){int failures=0,checks=0;
             delete g_rootRef.get();C(liveWidgets==0);
         }
     }
+    // Reported setup: “Масштаб:19%” and “Время ПК:19:13” in a 420-pixel game frame.
+    // Their differing ascenders and descenders must not shift matching digits.
+    skinHorizontal=skinVertical=skinLeft=skinTop=0;
+    nativeLineHeight=22;glyphTop=7;glyphOverhang=0;glyphLeft=1;
+    russianFooterMetrics=true;
+    language=1;gamePad=8;viewWidth=viewHeight=420;g_infoFields=9;g_range=10308;
+    strcpy_s(g_infoClock,"19:13");g_infoClockAt=10000;g_infoClockWait=60000;
+    C(EnsureWidgets());UpdateInfo(Ogre::Vector3(),10000);C(EnsureWidgets());
+    MyGUI::TextBox* zoom=g_infoTextRefs[0].get()->castType<MyGUI::TextBox>();
+    MyGUI::TextBox* clock=g_infoTextRefs[1].get()->castType<MyGUI::TextBox>();
+    C(zoom->caption[zoom->caption.size()-3]=='1' && zoom->caption[zoom->caption.size()-2]=='9');
+    C(clock->caption[clock->caption.size()-5]=='1' && clock->caption[clock->caption.size()-4]=='9');
+    C(zoom->getCoord().top+zoom->rasterLineTop()==clock->getCoord().top+clock->rasterLineTop());
+    C(FitsRegion(zoom) && FitsRegion(clock));
+    C(PlacedInk(zoom).top==12);
+    MyGUI::IntCoord clockInk=PlacedInk(clock);
+    C(clockInk.top+clockInk.height==g_infoHeight-12);
+    g_infoFields=1;g_infoDirty=true;UpdateInfo(Ogre::Vector3(),10001);C(EnsureWidgets());
+    MyGUI::IntCoord zoomInk=PlacedInk(zoom);
+    C(zoomInk.top==12 && zoomInk.top+zoomInk.height==g_infoHeight-12 && FitsRegion(zoom));
+    viewWidth=80;gamePad=0;g_infoFields=9;g_infoDirty=true;
+    C(EnsureWidgets());UpdateInfo(Ogre::Vector3(),10002);C(EnsureWidgets());
+    zoom=g_infoTextRefs[0].get()->castType<MyGUI::TextBox>();clock=g_infoTextRefs[1].get()->castType<MyGUI::TextBox>();
+    zoomInk=PlacedInk(zoom);clockInk=PlacedInk(clock);
+    C(FitsRegion(zoom) && FitsRegion(clock));
+    C(zoomInk.top==12 && clockInk.top>=zoomInk.top+zoomInk.height+4);
+    C(clockInk.top+clockInk.height==g_infoHeight-12);
+    delete g_rootRef.get();C(liveWidgets==0);
     std::printf("%d actual info widget/WidgetRef lifecycle checks, %d failures\n",checks,failures);
     return failures?1:0;
 }

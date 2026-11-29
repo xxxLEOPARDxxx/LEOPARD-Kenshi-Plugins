@@ -1380,7 +1380,7 @@ namespace
     WidgetRef g_infoBackRef;        // owned by root; four reusable inline fields
     WidgetRef g_infoTextRefs[4];
     std::string g_infoCaptions[4];
-    MyGUI::IntSize g_infoSizes[4];
+    int g_infoWidths[4];
     MyGUI::IntCoord g_infoRegions[4];
     BestMinimapInfo::TextMetrics g_infoMetrics[4];
     int g_infoLimits[4] = {};
@@ -2125,14 +2125,15 @@ namespace
 
     // Native getTextSize measures advance and nominal line height (+1 shadow).
     // SimpleText draws scaled bearing/ink quads, which can exceed that line.
-    // Guard a centred native line against every overhang; flow centres its ink.
+    // Guard a centred native line against every overhang. Keep the native
+    // line origin so captions with different ink bounds share one baseline.
     BestMinimapInfo::TextMetrics MeasureInfoText(MyGUI::TextBox* box,
         const MyGUI::IntCoord& border, const MyGUI::UString& caption)
     {
         const MyGUI::IntSize measured = box->getTextSize();
         BestMinimapInfo::TextMetrics result = {
             { border.left, border.top, measured.width, measured.height },
-            measured.width + border.width, measured.height + border.height
+            measured.width + border.width, measured.height + border.height, border.top
         };
         MyGUI::IFont* const font = MyGUI::FontManager::getInstance().getByName(box->getFontName());
         if (font == NULL || caption.empty())
@@ -2176,6 +2177,7 @@ namespace
         result.ink.height = inkBottom - inkTop;
         result.width = lineWidth + 2 * guardX + border.width;
         result.height = lineHeight + 2 * guardY + border.height;
+        result.lineTop = border.top + guardY;
         return result;
     }
 
@@ -2209,7 +2211,7 @@ namespace
             const MyGUI::UString caption(g_infoCaptions[slot]);
             box->setCaption(caption);
             g_infoMetrics[slot] = MeasureInfoText(box, g_infoRegions[slot], caption);
-            g_infoSizes[slot] = MyGUI::IntSize(g_infoMetrics[slot].ink.width, g_infoMetrics[slot].ink.height);
+            g_infoWidths[slot] = g_infoMetrics[slot].ink.width;
             g_infoLimits[slot] = -1;
         }
         if (!box->getVisible())
@@ -2219,23 +2221,23 @@ namespace
             char note[256];
             sprintf_s(note, "BestMinimap info: font=%s height=%d, glyph+shadow=%dx%d, skin border=%dx%d",
                 box->getFontName().c_str(), box->getFontHeight(),
-                g_infoSizes[slot].width, g_infoSizes[slot].height,
+                g_infoWidths[slot], g_infoMetrics[slot].ink.height,
                 g_infoRegions[slot].width, g_infoRegions[slot].height);
             DebugLog(note);
             g_infoFontReported = true;
         }
     }
 
-    void FitInfoField(int slot, const BestMinimapInfo::FieldRect& rect)
+    MyGUI::TextBox* FitInfoCaption(int slot, int limit)
     {
         MyGUI::TextBox* const box = g_infoTextRefs[slot].get()->castType<MyGUI::TextBox>(false);
-        if (g_infoLimits[slot] != rect.width)
+        if (g_infoLimits[slot] != limit)
         {
             const int previousLimit = g_infoLimits[slot];
-            g_infoLimits[slot] = rect.width;
-            if (g_infoSizes[slot].width <= rect.width)
+            g_infoLimits[slot] = limit;
+            if (g_infoWidths[slot] <= limit)
             {
-                if (previousLimit != -1)
+                if (previousLimit != -1 && g_infoWidths[slot] > previousLimit)
                 {
                     const MyGUI::UString full(g_infoCaptions[slot]);
                     box->setCaption(full);
@@ -2249,7 +2251,7 @@ namespace
                 MyGUI::UString fitted("...");
                 box->setCaption(fitted);
                 BestMinimapInfo::TextMetrics metrics = MeasureInfoText(box, g_infoRegions[slot], fitted);
-                if (metrics.ink.width > rect.width)
+                if (metrics.ink.width > limit)
                     fitted = MyGUI::UString("");
                 else
                 {
@@ -2261,7 +2263,7 @@ namespace
                         candidate.append("...");
                         box->setCaption(candidate);
                         metrics = MeasureInfoText(box, g_infoRegions[slot], candidate);
-                        if (metrics.ink.width <= rect.width)
+                        if (metrics.ink.width <= limit)
                         {
                             low = mid;
                             fitted = candidate;
@@ -2274,12 +2276,7 @@ namespace
                 g_infoMetrics[slot] = MeasureInfoText(box, g_infoRegions[slot], fitted);
             }
         }
-        const BestMinimapInfo::TextMetrics& metrics = g_infoMetrics[slot];
-        const MyGUI::IntCoord want(rect.left + (rect.width - metrics.ink.width) / 2 - metrics.ink.left,
-            rect.top + (rect.height - metrics.ink.height) / 2 - metrics.ink.top,
-            metrics.width, metrics.height);
-        if (box->getCoord() != want)
-            box->setCoord(want);
+        return box;
     }
 
     void UpdateInfo(const Ogre::Vector3& center, DWORD now)
@@ -2378,21 +2375,29 @@ namespace
                 sprintf_s(text, Tr("Dir:--"));
             InfoRow(back, 3, text);
         }
-        int widths[4], heights[4], slots[4], count = 0;
+        const int available = BestMinimapInfo::AvailableWidth(base.width);
+        BestMinimapInfo::TextMetrics metrics[4];
+        MyGUI::TextBox* boxes[4];
+        int count = 0;
         for (int i = 0; i < 4; ++i)
             if (g_infoFields & flags[i])
             {
-                slots[count] = i;
-                widths[count] = g_infoSizes[i].width;
-                heights[count++] = g_infoSizes[i].height;
+                boxes[count] = FitInfoCaption(i, available);
+                metrics[count++] = g_infoMetrics[i];
             }
-        const BestMinimapInfo::FlowLayout flow = BestMinimapInfo::Flow(widths, heights, count, base.width);
+        const BestMinimapInfo::FlowLayout flow = BestMinimapInfo::Flow(metrics, count, base.width);
         g_infoHeight = flow.height;
         const MyGUI::IntCoord want(0, base.panelTop, base.width, g_infoHeight);
         if (back->getCoord() != want)
             back->setCoord(want);
         for (int i = 0; i < count; ++i)
-            FitInfoField(slots[i], flow.fields[i]);
+        {
+            const BestMinimapInfo::FieldRect& ink = metrics[i].ink;
+            const MyGUI::IntCoord field(flow.fields[i].left - ink.left, flow.fields[i].top - ink.top,
+                metrics[i].width, metrics[i].height);
+            if (boxes[i]->getCoord() != field)
+                boxes[i]->setCoord(field);
+        }
     }
 
     void PlaceLabel(const std::string& text, float x, float y, unsigned colour, int fontPx = 0, bool rightOf = false)
