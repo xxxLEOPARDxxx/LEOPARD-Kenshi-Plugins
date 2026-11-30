@@ -52,39 +52,35 @@
     ]
   },
   "UITweaks": {
-    "version": "15",
-    "published_version": "14",
+    "version": "16",
+    "published_version": "15",
     "en": [
-      "At the default row height, research and crafting queues line up as soon as you open them after loading a save.",
-      "Both queues use matching square remove buttons, and labels fit inside their frames.",
-      "Queue row height now takes effect after a restart. Setting it to 0 safely restores the game’s default height."
+      "UI Tweaks refreshes interface fonts after changes to the game’s font size, including when Mod Config Menu is absent."
     ],
     "ru": [
-      "При стандартной высоте строки очередей исследований и ремесла выровнены уже при первом открытии после загрузки сохранения.",
-      "Кнопки удаления в обеих очередях одинаковые и квадратные, а подписи помещаются внутри рамок.",
-      "Изменение высоты строк применяется после перезапуска. Значение 0 безопасно возвращает штатную высоту."
+      "UI Tweaks обновляет шрифты интерфейса после изменения их размера в игре. Это работает и без Mod Config Menu."
     ]
   },
   "ModConfigMenu": {
-    "version": "14",
-    "published_version": "13",
+    "version": "15",
+    "published_version": "14",
     "en": [
-      "Reduced startup work for observing when the settings window updates and closes."
+      "Fixed a crash when reopening Options after the game rebuilds its fonts. The MCM heading now refreshes with the rest of the interface."
     ],
     "ru": [
-      "Ускорена стартовая настройка обновления и закрытия окна настроек."
+      "Исправлен вылет при повторном открытии настроек после обновления шрифтов игры. Заголовок MCM теперь обновляется вместе с остальным интерфейсом."
     ]
   },
   "BetterLooting": {
-    "version": "8",
-    "published_version": "7",
+    "version": "9",
+    "published_version": "8",
     "en": [
-      "Five personal preset slots in MCM replace the built-in profiles. Name, save, apply or clear each slot. Existing working rules carry over.",
-      "Automatic looting skips living and dead characters carried by members of your squads. Standard looting rules apply again once they are put down."
+      "Added an on-by-default master switch in MCM. Turning it off takes effect immediately, while pickup orders already issued to the game continue.",
+      "Backspace now clears the collection key binding."
     ],
     "ru": [
-      "В MCM появилось пять слотов для своих пресетов вместо встроенных профилей. Слот можно назвать, сохранить, применить или очистить. Текущие правила сохраняются.",
-      "Автосбор пропускает живых и мёртвых персонажей, которых несут бойцы ваших отрядов. После того как их положили на землю, действуют обычные правила сбора."
+      "В MCM появился общий выключатель. Мод включён по умолчанию, а выключение применяется сразу. Уже выданные игре приказы на подбор продолжаются.",
+      "Backspace теперь снимает привязку клавиши сбора."
     ]
   },
   "SkillLevelUpInfo": {
@@ -264,17 +260,15 @@
     ]
   },
   "LiveXpBars": {
-    "version": "12",
-    "published_version": "11",
+    "version": "13",
+    "published_version": "12",
     "en": [
-      "[b]Optional language diagnostics.[/b] Language and translation-catalogue summaries follow this plugin's Detailed log setting, which is off by default.",
-      "[b]Useful errors remain visible.[/b] Translation loading and format errors are still reported with Detailed log disabled. Enabling the setting after loading reports the saved summary once without reloading translations.",
-      "[b]Clean update package.[/b] English, Russian and Simplified Chinese each use one compiled runtime catalogue. Personal settings and gameplay saves are preserved."
+      "The skill panel adapts to larger game fonts, keeping skill names, levels, percentages and their progress bars aligned.",
+      "Dragging the enlarged panel starts at its visible position and keeps it within the right edge of the screen."
     ],
     "ru": [
-      "[b]Необязательная диагностика языка.[/b] Сводки языка и каталога переводов подчиняются настройке подробного журнала этого плагина, выключенной по умолчанию.",
-      "[b]Ошибки остаются видимыми.[/b] Ошибки загрузки и формата переводов записываются и при выключенном подробном журнале. Включение настройки после загрузки выводит сохранённую сводку один раз без перезагрузки переводов.",
-      "[b]Чистый пакет обновления.[/b] Английский, русский и упрощённый китайский используют по одному скомпилированному рабочему каталогу. Личные настройки и игровые сохранения сохраняются."
+      "Панель опыта подстраивается под крупный шрифт игры. Названия навыков, уровни, проценты и их полосы остаются на своих строках.",
+      "Увеличенная панель перетаскивается с видимой позиции и не выходит за правый край экрана."
     ]
   },
   "QuickStartSelect": {

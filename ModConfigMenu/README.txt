@@ -305,3 +305,13 @@ English
 Русский
 
 - Ускорена стартовая настройка обновления и закрытия окна настроек.
+
+Release 15 / Выпуск 15
+
+English
+
+- Fixed a crash when reopening Options after the game rebuilds its fonts. The MCM heading now refreshes with the rest of the interface.
+
+Русский
+
+- Исправлен вылет при повторном открытии настроек после обновления шрифтов игры. Заголовок MCM теперь обновляется вместе с остальным интерфейсом.

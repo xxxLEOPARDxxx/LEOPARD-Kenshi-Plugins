@@ -109,7 +109,7 @@
       "ru": "Исходники оригинала доступны в указанном репозитории.",
       "en": "Original source code is available in the linked repository."
     },
-    "version": "8",
+    "version": "9",
     "changes": {
       "ru": [
         "MCM и три языка; исправления переноса с KEO и правил краденого; восстановленная раскладка Alt+Insert.",
@@ -117,7 +117,8 @@
         "Исправлены вылеты при повторном сборе по Insert после разгрузки, закрытия или смены окон инвентаря и замены рюкзака.",
         "Перед отделением предмета от стопки проверяется место в инвентаре назначения. Непоместившаяся добыча остаётся в источнике.",
         "[b]Пять личных пресетов[/b] правил сбора с кнопками сохранения, применения и очистки.",
-        "[b]Защита переносимых персонажей[/b] от автосбора, пока их несёт кто-то из отрядов игрока."
+        "[b]Защита переносимых персонажей[/b] от автосбора, пока их несёт кто-то из отрядов игрока.",
+        "[b]Общий выключатель[/b] в MCM с немедленным применением."
       ],
       "en": [
         "MCM and three languages; KEO transfer and theft fixes; restored Alt+Insert deposit.",
@@ -125,7 +126,8 @@
         "Fixed crashes during repeated Insert looting after unloading, closing or switching inventory windows, and changing backpacks.",
         "Destination room is checked before splitting an item from its stack. Loot that does not fit stays in the source.",
         "[b]Five personal presets[/b] for loot rules, with save, apply and clear controls.",
-        "[b]Carried characters are protected[/b] from automatic looting while in a player squad member’s arms."
+        "[b]Carried characters are protected[/b] from automatic looting while in a player squad member’s arms.",
+        "[b]Master switch[/b] in MCM with immediate effect."
       ]
     },
     "history": {
@@ -200,6 +202,16 @@
           "В MCM появилось пять слотов для своих пресетов вместо встроенных профилей. Слот можно назвать, сохранить, применить или очистить. Текущие правила сохраняются.",
           "Автосбор пропускает живых и мёртвых персонажей, которых несут бойцы ваших отрядов. После того как их положили на землю, действуют обычные правила сбора."
         ]
+      },
+      "9": {
+        "en": [
+          "Added an on-by-default master switch in MCM. Turning it off takes effect immediately, while pickup orders already issued to the game continue.",
+          "Backspace now clears the collection key binding."
+        ],
+        "ru": [
+          "В MCM появился общий выключатель. Мод включён по умолчанию, а выключение применяется сразу. Уже выданные игре приказы на подбор продолжаются.",
+          "Backspace теперь снимает привязку клавиши сбора."
+        ]
       }
     },
     "player_changes": {
@@ -209,7 +221,8 @@
         "Исправлены вылеты при повторном сборе по Insert после разгрузки, закрытия или смены окон инвентаря и замены рюкзака.",
         "Перед отделением предмета от стопки проверяется место в инвентаре назначения. Непоместившаяся добыча остаётся в источнике.",
         "[b]Пять личных пресетов[/b] правил сбора с кнопками сохранения, применения и очистки.",
-        "[b]Защита переносимых персонажей[/b] от автосбора, пока их несёт кто-то из отрядов игрока."
+        "[b]Защита переносимых персонажей[/b] от автосбора, пока их несёт кто-то из отрядов игрока.",
+        "[b]Общий выключатель[/b] в MCM с немедленным применением."
       ],
       "en": [
         "MCM and three languages; KEO transfer and theft fixes; restored Alt+Insert deposit.",
@@ -217,7 +230,8 @@
         "Fixed crashes during repeated Insert looting after unloading, closing or switching inventory windows, and changing backpacks.",
         "Destination room is checked before splitting an item from its stack. Loot that does not fit stays in the source.",
         "[b]Five personal presets[/b] for loot rules, with save, apply and clear controls.",
-        "[b]Carried characters are protected[/b] from automatic looting while in a player squad member’s arms."
+        "[b]Carried characters are protected[/b] from automatic looting while in a player squad member’s arms.",
+        "[b]Master switch[/b] in MCM with immediate effect."
       ]
     }
   },

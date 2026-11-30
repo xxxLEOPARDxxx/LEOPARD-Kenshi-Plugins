@@ -58,7 +58,7 @@ def mod_dir(mod):
 LIMIT = 7900   # у Steam 8000; запас
 
 ITEMS = [
-    dict(mod="LiveXpBars", title="Live Xp Bars (QoL)", nexus=2188, version="12",
+    dict(mod="LiveXpBars", title="Live Xp Bars (QoL)", nexus=2188, version="13",
          tags=["GUI", "RE_Kenshi"], lang=True,
          drop=["ТРИ МЕСТА, ГДЕ ЛЕГКО ОШИБИТЬСЯ", "КАК ОПРЕДЕЛЯЕТСЯ РОСТ"],
          en="Live XP bars for the skills that are levelling right now: name, "
@@ -85,14 +85,14 @@ ITEMS = [
             "characters nearby, discovered towns, attack alerts, Map-markers and "
             "WantedMap marks, camera range; right click to send the selected, "
             "double click to move the camera."),
-    dict(mod="UITweaks", title="UI Tweaks (QoL)", nexus=2192, version="15",
+    dict(mod="UITweaks", title="UI Tweaks (QoL)", nexus=2192, version="16",
          tags=["GUI", "RE_Kenshi"], lang=True, drop=[],
          en='Interface fixes for queues, descriptions, squad panels and tooltips, plus fewer redundant name-label and status-bar updates. Works with vanilla and modded interfaces.'),
     dict(mod="PatientSelfAid", title="Patient Self Aid (QoL)", nexus=2193, version="6",
          tags=["Gameplay", "RE_Kenshi"], lang=True, drop=[],
          en='Let a conscious patient help with their own treatment, including repair of robotic limbs on biological characters.'),
     # --- новые, 05.10.2026 (Nexus 2201-2205) ---
-    dict(mod="ModConfigMenu", title="Mod Config Menu (QoL)", nexus=2202, version="14",
+    dict(mod="ModConfigMenu", title="Mod Config Menu (QoL)", nexus=2202, version="15",
          tags=["GUI", "RE_Kenshi"], lang=True, drop=[],
          en='In-game settings for RE_Kenshi plugins, with tooltips, page scrolling and keyboard or mouse binding support.'),
     dict(mod="QuickStartSelect", title="Quick Start Select (QoL)", nexus=2201, version="7",
@@ -160,7 +160,7 @@ ITEMS = [
     # --- форк BetterLooting (XxAtreuSSxX, GitHub, GPLv3); страница в Steam
     # автором снята, на Nexus - чужая перезаливка 2178. nexus - после
     # нашей выкладки на Nexus.
-    dict(mod="BetterLooting", title="Better Looting (MCM fork) (QoL)", nexus=2218, version="8",
+    dict(mod="BetterLooting", title="Better Looting (MCM fork) (QoL)", nexus=2218, version="9",
          tags=["Gameplay", "RE_Kenshi"], lang=True, drop=[],
          en='Rule-based looting, required-item lists, protected player storage, optional ground pickup and deposit to base storage.'),
     dict(mod="Map-markers", title="Map markers (MCM fork) (QoL)", nexus=2211, version="5",
