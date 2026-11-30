@@ -149,7 +149,9 @@ namespace FontRefresh
 
     // Roots are collected first: the enumerator is a C++ object, and the
     // walk itself runs under SEH.
-    inline Faults RebindAll()
+    typedef MyGUI::Widget* (*GetSkinWidgetFn)();
+
+    inline Faults RebindAll(GetSkinWidgetFn skinWidget = NULL)
     {
         MyGUI::Gui* const gui = MyGUI::Gui::getInstancePtr();
         if (gui == NULL)
@@ -161,10 +163,19 @@ namespace FontRefresh
         Faults faults;
         for (size_t i = 0; i < roots.size(); ++i)
             RebindTree(roots[i], 0, faults);
+        // A widget created as part of a skin is not a normal child.
+        if (skinWidget != NULL)
+            RebindTree(skinWidget(), 0, faults);
         return faults;
     }
 
     typedef void (*ChangeFontSizeFn)();
+
+    inline GetSkinWidgetFn& SkinWidgetProvider()
+    {
+        static GetSkinWidgetFn provider = NULL;
+        return provider;
+    }
 
     inline ChangeFontSizeFn& Original()
     {
@@ -176,7 +187,7 @@ namespace FontRefresh
     {
         if (Original() != NULL)
             Original()();
-        const Faults faults = RebindAll();
+        const Faults faults = RebindAll(SkinWidgetProvider());
         if (faults.assign > 0 || faults.walk > 0)
             ErrorLog("FontRefresh: fonts not re-applied - " + std::to_string((long long)faults.assign)
                 + " widget(s) failed, " + std::to_string((long long)faults.walk) + " child list(s) unreadable");
@@ -184,7 +195,7 @@ namespace FontRefresh
             DebugLog("FontRefresh: " + std::to_string((long long)faults.noFont) + " text part(s) without a font skipped");
     }
 
-    inline bool Install()
+    inline bool Install(GetSkinWidgetFn skinWidget = NULL)
     {
         static bool installed = false;
         if (installed)
@@ -196,6 +207,7 @@ namespace FontRefresh
             ErrorLog("FontRefresh: could not hook ForgottenGUI::changeFontSize");
             return false;
         }
+        SkinWidgetProvider() = skinWidget;
         installed = true;
         return true;
     }

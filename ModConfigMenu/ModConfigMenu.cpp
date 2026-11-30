@@ -2896,6 +2896,11 @@ namespace
     // часть скина окна (_createSkinWidget) - иначе оно попало бы в
     // клиентскую область под полосой.
     WidgetRef* g_captionLabel = new WidgetRef();   // не разрушается: MyGUI держит его в списке
+    MyGUI::Widget* CaptionForFontRefresh()
+    {
+        return g_captionLabel->get();
+    }
+
     // Подложка под названием - картинка пользователя MCM_Caption.png в
     // корне мода (папка мода у игры - путь ресурсов). 512x64: плашка
     // x 110..401, y 10..54 (края с каймой по 12 px) и по бокам белые
@@ -3328,6 +3333,6 @@ __declspec(dllexport) void startPlugin()
             KenshiLib::GetRealAddress(&OptionsWindow::saveOptions), Save_hook, &g_origSave))
         ErrorLog("ModConfigMenu: could not hook OptionsWindow::saveOptions");
     // текст всех модов переживает пересоздание шрифтов игрой (14.10.2026)
-    FontRefresh::Install();
+    FontRefresh::Install(&CaptionForFontRefresh);
     DebugLog("ModConfigMenu: installed");
 }
