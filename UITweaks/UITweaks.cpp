@@ -88,6 +88,7 @@
 #include <mygui/MyGUI_InputManager.h>
 #include <mygui/MyGUI_ImageBox.h>
 #include <mygui/MyGUI_RenderManager.h>
+#include <FontRefresh.h>
 #include <mygui/MyGUI_SubSkin.h>
 #include <mygui/MyGUI_ITexture.h>
 
@@ -3822,6 +3823,10 @@ __declspec(dllexport) void startPlugin()
         DebugLog("UITweaks: disabled in the ini");
         return;
     }
+
+    // The game can rebuild font textures while these widgets are alive.
+    // Keep standalone UI Tweaks covered by the shared font rebind hook.
+    FontRefresh::Install();
 
     // Перехват создания панелей ставим первым: описание строится один
     // раз, и пропустить этот момент нельзя.
