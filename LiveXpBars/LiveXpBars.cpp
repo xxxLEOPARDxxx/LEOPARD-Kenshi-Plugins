@@ -843,7 +843,14 @@ namespace
     }
 
 
-    void OnPressed(MyGUI::Widget*, int, int, MyGUI::MouseButton button)
+    int FitLargePanelLeft(int left, int width)
+    {
+        const int viewWidth = MyGUI::RenderManager::getInstance().getViewSize().width;
+        return std::max(0, std::min(left, viewWidth - width));
+    }
+
+
+    void OnPressed(MyGUI::Widget* panel, int, int, MyGUI::MouseButton button)
     {
         if (button != MyGUI::MouseButton::Left)
             return;
@@ -854,7 +861,8 @@ namespace
         // Запоминаем координаты СОДЕРЖИМОГО, а не панели: в настройке
         // панель смещена на отступ, и иначе полосы прыгали бы при
         // выходе из неё.
-        g_dragOrigin = MyGUI::IntPoint(g_left, g_top);
+        g_dragOrigin = MyGUI::IntPoint(panel->getLeft() + kSetupPadLeft,
+                                      panel->getTop() + kSetupPad);
     }
 
 
@@ -870,7 +878,13 @@ namespace
         g_top = g_dragOrigin.top + (mouse.top - g_dragMouse.top);
 
         ClampPosition(g_panel->getHeight());
-        g_panel->setPosition(g_left - kSetupPadLeft, g_top - kSetupPad);
+        int panelLeft = g_left - kSetupPadLeft;
+        if (g_hint != NULL && g_hint->getHeight() > kRowHeight)
+        {
+            panelLeft = FitLargePanelLeft(panelLeft, g_panel->getWidth());
+            g_left = panelLeft + kSetupPadLeft;
+        }
+        g_panel->setPosition(panelLeft, g_top - kSetupPad);
     }
 
 
@@ -1527,11 +1541,7 @@ namespace
         ClampPosition(height);
         int panelLeft = g_left - pad.left;
         if (fitLargeFont)
-        {
-            // Keep the expanded text on screen without moving the saved anchor.
-            const int viewWidth = MyGUI::RenderManager::getInstance().getViewSize().width;
-            panelLeft = std::max(0, std::min(panelLeft, viewWidth - width));
-        }
+            panelLeft = FitLargePanelLeft(panelLeft, width);
         SetCoordIfChanged(g_panel, panelLeft, g_top - pad.top, width,
                           height > 0 ? height : kRowHeight);
         // F7 прячет интерфейс игры - и нас вместе с ним (HideWithGUI).
