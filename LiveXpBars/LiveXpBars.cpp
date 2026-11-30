@@ -28,6 +28,7 @@
 // ПРО ОТРЯД. При нескольких выделенных персонажах полос нет вовсе: у
 // каждого свои навыки, на экране вышла бы каша.
 
+#define NOMINMAX
 #define KLOC_DOMAIN "live_xp_bars"
 #include <Localization.h>
 #include <ModConfigMenu.h>
@@ -39,6 +40,7 @@
 #include <FontRefresh.h>
 #include <WidgetRef.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -630,6 +632,7 @@ namespace
     const int kLevelWidth = 40;
     const int kPercentWidth = 60;
     const int kBarHeight = 12;
+    const int kMinBarWidth = 60;
     const int kSetupRows = 4;
 
     // Поле между краем рамки настройки и содержимым. У скина рамки
@@ -651,7 +654,7 @@ namespace
     const int kGamePanelPad = 10;
 
     // Снизу поле меньше, чем сверху: у строки под текстом и так пусто
-    // (текст по середине строки в 24 пикселя), и с полным полем снизу
+    // (текст по середине строки), и с полным полем снизу
     // подложка выглядела толще, чем надо. Просьба владельца - минус 4.
     const int kBottomTrim = 4;
 
@@ -683,15 +686,16 @@ namespace
         // Что уже стоит на экране. Кадр зовёт FillRow и PlaceRow для
         // каждой видимой строки, а меняется число раз в несколько секунд:
         // без этих отметок каждый кадр заново собирались строки «31» и
-        // «30.9%», переставлялись надписи и пять виджетов. С AlwaysShow
-        // видимых строк бывает до тридцати трёх.
+        // «30.9%». С AlwaysShow видимых строк бывает до тридцати трёх.
         std::string label;          // подпись навыка
         int shownKey;               // значение в тысячных: уровень и 0.1%
-        int placedTop, placedLeft, placedBar, placedFill, placedLevel;
+        int placedLeft, placedTop, placedHeight, placedLevel, placedPercent;
+        int placedBarLeft, placedBarWidth, placedFillWidth;
 
         Row() : name(0), level(0), percent(0), groove(0), fill(0),
                 fraction(0.0f), alpha(0.0f), lastGain(0), shownKey(-1),
-                placedTop(-1), placedLeft(-1), placedBar(-1), placedFill(-1), placedLevel(-1) {}
+                placedLeft(-1), placedTop(-1), placedHeight(-1), placedLevel(-1),
+                placedPercent(-1), placedBarLeft(-1), placedBarWidth(-1), placedFillWidth(-1) {}
     };
 
 
@@ -1103,6 +1107,52 @@ namespace
     }
 
 
+    struct RowLayout
+    {
+        int height, gap, nameWidth, levelWidth, percentWidth, width;
+
+        explicit RowLayout(MyGUI::TextBox& hint)
+            : height(kRowHeight), gap(g_rowGap), nameWidth(g_nameWidth),
+              levelWidth(kLevelWidth), percentWidth(kPercentWidth), width(g_width)
+        {
+            // All row captions and the hint use the same template. Measure its
+            // live font and the actual text inset, including skins with shadow.
+            const int inset = std::max(0, hint.getHeight() - hint.getTextRegion().height);
+            const int textHeight = hint.getFontHeight() + inset + (hint.getTextShadow() ? 1 : 0);
+            if (textHeight > height)
+            {
+                height = textHeight;
+                gap = std::max(0, gap);
+            }
+        }
+    };
+
+
+    int TextWidth(MyGUI::TextBox& box)
+    {
+        const int inset = std::max(0, box.getWidth() - box.getTextRegion().width);
+        return box.getTextSize().width + inset;
+    }
+
+
+    void IncludeTextWidths(RowLayout& layout, Row& row)
+    {
+        // A negative column gap may use a column's spare space. Keep the
+        // ink clear of its next column when an enlarged font fills that space.
+        const int overlap = std::max(0, -g_columnGap);
+        layout.nameWidth = std::max(layout.nameWidth, TextWidth(*row.name) + overlap);
+        layout.levelWidth = std::max(layout.levelWidth, TextWidth(*row.level) + overlap);
+        layout.percentWidth = std::max(layout.percentWidth, TextWidth(*row.percent) + overlap);
+    }
+
+
+    void FinishRowWidth(RowLayout& layout)
+    {
+        const int columns = layout.nameWidth + layout.levelWidth + layout.percentWidth + 3 * g_columnGap;
+        layout.width = std::max(layout.width, columns + kMinBarWidth);
+    }
+
+
     // setCoord у MyGUI помечает слой на пересборку, даже если место то же
     // (22.10.2026: панель и подложка ставились каждый кадр - слой Window
     // пересобирался каждый кадр). Ставим, только когда изменилось.
@@ -1114,44 +1164,37 @@ namespace
     }
 
 
-    void PlaceRow(Row& row, int index, int leftOffset, int topOffset)
+    void PlaceRow(Row& row, int index, int leftOffset, int topOffset, const RowLayout& layout)
     {
-        const int top = topOffset + index * (kRowHeight + g_rowGap);
-        const int levelLeft = leftOffset + g_nameWidth + g_columnGap;
-        const int percentLeft = levelLeft + kLevelWidth + g_columnGap;
-        const int barLeft = percentLeft + kPercentWidth + g_columnGap;
+        const int top = topOffset + index * (layout.height + layout.gap);
+        const int levelLeft = leftOffset + layout.nameWidth + g_columnGap;
+        const int percentLeft = levelLeft + layout.levelWidth + g_columnGap;
+        const int barLeft = percentLeft + layout.percentWidth + g_columnGap;
+        const int barWidth = std::max(kMinBarWidth, leftOffset + layout.width - barLeft);
+        const int scaledFill = static_cast<int>(barWidth * row.fraction / 100.0f + 0.5f);
+        const int fillWidth = std::max(0, std::min(barWidth, scaledFill));
 
-        // Полоса кончается там же, где строка: leftOffset + g_width. Было
-        // «g_width - barLeft - kGap» - без левого поля и с лишним зазором,
-        // и справа от полосы оставалось поле вдвое больше левого плюс 8
-        // пикселей (на подложке это бросалось в глаза: слева 10, справа 26).
-        int barWidth = leftOffset + g_width - barLeft;
-        if (barWidth < 60)
-            barWidth = 60;
-
-        int fillWidth = static_cast<int>(barWidth * row.fraction / 100.0f + 0.5f);
-        if (fillWidth < 0) fillWidth = 0;
-        if (fillWidth > barWidth) fillWidth = barWidth;
-
-        // Всё на своих местах - переставлять нечего.
-        if (row.placedTop == top && row.placedLeft == leftOffset &&
-            row.placedBar == barWidth && row.placedFill == fillWidth &&
-            row.placedLevel == levelLeft)
-        {
+        if (row.placedLeft == leftOffset && row.placedTop == top &&
+            row.placedHeight == layout.height && row.placedLevel == levelLeft &&
+            row.placedPercent == percentLeft && row.placedBarLeft == barLeft &&
+            row.placedBarWidth == barWidth && row.placedFillWidth == fillWidth)
             return;
-        }
-        row.placedTop = top;
-        row.placedLeft = leftOffset;
-        row.placedBar = barWidth;
-        row.placedFill = fillWidth;
-        row.placedLevel = levelLeft;
 
-        row.name->setCoord(leftOffset, top, g_nameWidth, kRowHeight);
-        row.level->setCoord(levelLeft, top, kLevelWidth, kRowHeight);
-        row.percent->setCoord(percentLeft, top, kPercentWidth, kRowHeight);
-        row.groove->setCoord(barLeft, top + (kRowHeight - kBarHeight) / 2,
-                             barWidth, kBarHeight);
-        row.fill->setCoord(0, 0, fillWidth, kBarHeight);
+        row.placedLeft = leftOffset;
+        row.placedTop = top;
+        row.placedHeight = layout.height;
+        row.placedLevel = levelLeft;
+        row.placedPercent = percentLeft;
+        row.placedBarLeft = barLeft;
+        row.placedBarWidth = barWidth;
+        row.placedFillWidth = fillWidth;
+
+        SetCoordIfChanged(row.name, leftOffset, top, layout.nameWidth, layout.height);
+        SetCoordIfChanged(row.level, levelLeft, top, layout.levelWidth, layout.height);
+        SetCoordIfChanged(row.percent, percentLeft, top, layout.percentWidth, layout.height);
+        SetCoordIfChanged(row.groove, barLeft, top + (layout.height - kBarHeight) / 2,
+                          barWidth, kBarHeight);
+        SetCoordIfChanged(row.fill, 0, 0, fillWidth, kBarHeight);
     }
 
 
@@ -1416,8 +1459,11 @@ namespace
         // 4. Раскладка: только видимые, сверху вниз, в порядке навыков.
         const Margins pad = PanelMargins();
         const int leftOffset = pad.left;
-        const int topOffset = pad.top + (g_setup ? kRowHeight : 0);
+        RowLayout layout(*g_hint);
+        const bool fitLargeFont = layout.height > kRowHeight;
+        const int topOffset = pad.top + (g_setup ? layout.height : 0);
 
+        Row* visibleRows[SHOWN_COUNT];
         int index = 0;
         float brightest = 0.0f;   // подложка гаснет вместе со строками
         for (size_t i = 0; i < list.size(); ++i)
@@ -1439,31 +1485,54 @@ namespace
 
             if (visible)
             {
-                PlaceRow(row, index++, leftOffset, topOffset);
+                // The stat list has at most SHOWN_COUNT entries.
+                visibleRows[index++] = &row;
+                if (fitLargeFont)
+                    IncludeTextWidths(layout, row);
                 if (row.alpha > brightest)
                     brightest = row.alpha;
             }
-
-            ShowRow(row, visible);
+            else
+            {
+                ShowRow(row, false);
+            }
         }
 
         // 5. Панель. В настройке высота постоянная - иначе рамка прыгала
         //    бы вслед за появлением строк.
         g_hint->setVisible(g_setup);
         if (g_setup)
-        {
             g_hint->setCaption(Tr("Drag to place. SHIFT+B when done."));
-            SetCoordIfChanged(g_hint, pad.left, pad.top, g_width, kRowHeight);
+        if (fitLargeFont)
+        {
+            FinishRowWidth(layout);
+            if (g_setup)
+                layout.width = std::max(layout.width, TextWidth(*g_hint));
+        }
+        if (g_setup)
+            SetCoordIfChanged(g_hint, pad.left, pad.top, layout.width, layout.height);
+
+        for (int i = 0; i < index; ++i)
+        {
+            PlaceRow(*visibleRows[i], i, leftOffset, topOffset, layout);
+            ShowRow(*visibleRows[i], true);
         }
 
         const int rows = g_setup ? kSetupRows : index;
-        const int content = topOffset + rows * kRowHeight + (rows > 1 ? (rows - 1) * g_rowGap : 0);
+        const int content = topOffset + rows * layout.height + (rows > 1 ? (rows - 1) * layout.gap : 0);
 
         const int height = content + pad.bottom;
-        const int width = pad.left + g_width + pad.right;
+        const int width = pad.left + layout.width + pad.right;
 
         ClampPosition(height);
-        SetCoordIfChanged(g_panel, g_left - pad.left, g_top - pad.top, width,
+        int panelLeft = g_left - pad.left;
+        if (fitLargeFont)
+        {
+            // Keep the expanded text on screen without moving the saved anchor.
+            const int viewWidth = MyGUI::RenderManager::getInstance().getViewSize().width;
+            panelLeft = std::max(0, std::min(panelLeft, viewWidth - width));
+        }
+        SetCoordIfChanged(g_panel, panelLeft, g_top - pad.top, width,
                           height > 0 ? height : kRowHeight);
         // F7 прячет интерфейс игры - и нас вместе с ним (HideWithGUI).
         // Настройку места не прячем: её включили руками.
