@@ -145,11 +145,12 @@
     "source_export": [
       {
         "path": "D:\\DEV\\Kenshi\\ours\\LiveXpBars\\LiveXpBars.cpp",
-        "line": 1520,
+        "line": 1600,
         "method": "direct"
       }
     ],
-    "dll_export_verified": true
+    "dll_export_verified": true,
+    "published_version": "13"
   },
   {
     "package": "ModConfigMenu",
@@ -162,12 +163,12 @@
     "source_export": [
       {
         "path": "D:\\DEV\\Kenshi\\ours\\ModConfigMenu\\ModConfigMenu.cpp",
-        "line": 3013,
+        "line": 3276,
         "method": "direct"
       }
     ],
     "dll_export_verified": true,
-    "published_version": "14"
+    "published_version": "15"
   },
   {
     "package": "MultiXPMining",
@@ -302,12 +303,12 @@
     "source_export": [
       {
         "path": "D:\\DEV\\Kenshi\\ours\\UITweaks\\UITweaks.cpp",
-        "line": 3756,
+        "line": 3757,
         "method": "direct"
       }
     ],
     "dll_export_verified": true,
-    "published_version": "15"
+    "published_version": "16"
   },
   {
     "package": "WantedMap",
@@ -356,12 +357,12 @@
     "source_export": [
       {
         "path": "D:\\DEV\\Kenshi\\forks\\LEOPARD-Kenshi-Forks\\BetterLooting\\Source\\BetterLooting.cpp",
-        "line": 8600,
+        "line": 7914,
         "method": "direct"
       }
     ],
     "dll_export_verified": true,
-    "published_version": "8"
+    "published_version": "9"
   },
   {
     "package": "Character-Highlight",
