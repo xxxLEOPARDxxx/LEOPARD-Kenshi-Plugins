@@ -1,6 +1,18 @@
 RECRUIT MARKERS (QoL)
 
-ИЗМЕНЕНИЯ ТЕКУЩЕЙ ВЕРСИИ 4 (30.10.2026)
+ДАЛЬНОСТЬ И ЛИМИТ ЗНАЧКОВ / RANGE AND MARKER LIMIT
+
+Дальность считается в метрах от центра камеры (10 единиц игры на метр).
+Лимит в MCM действует отдельно на найм, торговцев и лидеров: от 8 до 128
+значков каждого типа, по умолчанию 32. При переполнении приоритет у
+персонажей в кадре, затем у ближайших. Настройки применяются сразу.
+
+Range is measured in metres from the camera centre (10 game units per metre).
+MCM applies the limit independently to recruits, traders and leaders: 8 to 128
+markers per type, with a default of 32. When full, it prefers characters in
+view, then nearer characters. Settings apply immediately.
+
+ИЗМЕНЕНИЯ ВЕРСИИ 4 (30.10.2026)
 
 Звезда требует фактического лидера и хотя бы одного другого живого участника
 того же загруженного отряда. Одиночные торговцы и рекруты больше не отмечаются.

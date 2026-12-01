@@ -85,8 +85,8 @@ msgstr "Marker colour of unique characters, #RRGGBB."
 msgid "Marker size"
 msgstr "Marker size"
 
-msgid "Markers at most"
-msgstr "Markers at most"
+msgid "Marker limit per type"
+msgstr "Marker limit per type"
 
 msgid "Markers over characters you can recruit."
 msgstr "Markers over characters you can recruit."
@@ -124,8 +124,8 @@ msgstr "The markers are shown while this key is held. NONE (Backspace when assig
 msgid "The markers of unique characters gently pulse."
 msgstr "The markers of unique characters gently pulse."
 
-msgid "The nearest ones are shown."
-msgstr "The nearest ones are shown."
+msgid "Separate limit for recruits, traders and leaders. Prefers characters in view, then the nearest."
+msgstr "Separate limit for recruits, traders and leaders. Prefers characters in view, then the nearest."
 
 msgid "Trader colour"
 msgstr "Trader colour"

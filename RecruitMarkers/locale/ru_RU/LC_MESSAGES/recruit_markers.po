@@ -85,8 +85,8 @@ msgstr "Цвет значка уникальных персонажей, #RRGGBB
 msgid "Marker size"
 msgstr "Размер значка"
 
-msgid "Markers at most"
-msgstr "Значков не больше"
+msgid "Marker limit per type"
+msgstr "Лимит значков каждого типа"
 
 msgid "Markers over characters you can recruit."
 msgstr "Значки над теми, кого можно нанять."
@@ -124,8 +124,8 @@ msgstr "Значки видны, пока зажата эта клавиша. NO
 msgid "The markers of unique characters gently pulse."
 msgstr "Значки уникальных персонажей мягко пульсируют."
 
-msgid "The nearest ones are shown."
-msgstr "Показываются ближайшие."
+msgid "Separate limit for recruits, traders and leaders. Prefers characters in view, then the nearest."
+msgstr "Отдельный лимит для рекрутов, торговцев и лидеров. Приоритет у персонажей в кадре, затем у ближайших."
 
 msgid "Trader colour"
 msgstr "Цвет торговцев"

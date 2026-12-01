@@ -85,8 +85,8 @@ msgstr "独特角色的标记颜色，#RRGGBB。"
 msgid "Marker size"
 msgstr "标记大小"
 
-msgid "Markers at most"
-msgstr "标记数量上限"
+msgid "Marker limit per type"
+msgstr "每类标记数量上限"
 
 msgid "Markers over characters you can recruit."
 msgstr "在可招募角色上方显示标记。"
@@ -124,8 +124,8 @@ msgstr "按住此键时显示标记。NONE（设置时按 Backspace）- 始终�
 msgid "The markers of unique characters gently pulse."
 msgstr "独特角色的标记会轻微闪烁。"
 
-msgid "The nearest ones are shown."
-msgstr "显示最近的角色。"
+msgid "Separate limit for recruits, traders and leaders. Prefers characters in view, then the nearest."
+msgstr "招募对象、商人和领队各自使用独立的标记上限。优先显示画面内的角色，其次按距离从近到远显示。"
 
 msgid "Trader colour"
 msgstr "商人颜色"

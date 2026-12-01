@@ -103,11 +103,20 @@ namespace
     float g_alpha = 0.8f;
     bool g_pulseUnique = true;
     float g_headGap = 0.4f;             // метры над костью головы по вертикали мира (VerticalOffset у LtEast)
-    float g_maxDistance = 150.0f;       // метры от центра камеры
-    int g_maxMarkers = 64;
-    bool g_debug = false;
-
     const int kPoolMax = 128;
+    const int kDefaultMarkerLimit = 32;
+
+    float MarkerRangeSquared(int meters)
+    {
+        const float worldUnits = meters * 10.0f;
+        return worldUnits * worldUnits;
+    }
+
+    float g_maxDistanceSquared = MarkerRangeSquared(150);
+    int g_maxMarkers = kDefaultMarkerLimit; // для каждого вида значка
+    bool g_debug = false;
+    DWORD g_lastCandidates = 0;
+
     const DWORD kCandidateMs = 750;
     const DWORD kCacheMs = 10000;
     const size_t kQueueLimit = 256;
@@ -191,10 +200,11 @@ namespace
         g_alpha = ReadInt(ini, "Opacity", 8, 1, 10) / 10.0f;
         g_pulseUnique = ReadBool(ini, "PulseUnique", true);
         g_headGap = ReadInt(ini, "HeightAboveHead", 40, 0, 300) / 100.0f;
-        g_maxDistance = static_cast<float>(ReadInt(ini, "MaxDistance", 150, 20, 5000));
-        g_maxMarkers = ReadInt(ini, "MaxMarkers", 64, 8, kPoolMax);
+        g_maxDistanceSquared = MarkerRangeSquared(ReadInt(ini, "MaxDistance", 150, 20, 5000));
+        g_maxMarkers = ReadInt(ini, "MaxMarkers", kDefaultMarkerLimit, 8, kPoolMax);
         g_debug = ReadBool(ini, "Debug", false);
         KLocLog::SetEnabled(g_debug);
+        g_lastCandidates = 0;
         HideAll();                      // размер и цвет - при следующем кадре
     }
 
@@ -379,12 +389,14 @@ namespace
         bool recruit;                   // значок найма
         bool trader;                    // значок торговца
         bool leader;                    // реальный лидер взвода
+        bool inView;
+        bool checked;
         float distance;
+        DWORD checkAge;
         int bone;
     };
     std::vector<Marker> g_markers;      // кого показываем (по последнему обходу)
     std::vector<hand> g_queue;          // кого проверить
-    DWORD g_lastCandidates = 0;
     unsigned g_scanned = 0, g_scanFailures = 0;
     DWORD g_lastScan = 0;
 
@@ -443,13 +455,13 @@ namespace
 
     // recruitKind - проверять ли найм (по настройкам «кого»); trader - торговец.
     bool SafeFilter(Character* c, const Ogre::Vector3& camera, bool& unique, bool& recruitKind, bool& trader, bool& leader,
-                    float& distance)
+                    float& distance, Ogre::Vector3& position)
     {
         __try
         {
-            const Ogre::Vector3 p = c->getPosition();
-            distance = p.squaredDistance(camera);
-            if (distance > g_maxDistance * g_maxDistance || c->isDead())
+            position = c->getPosition();
+            distance = position.squaredDistance(camera);
+            if (!(distance <= g_maxDistanceSquared) || c->isDead())
                 return false;
             unique = TemplateUnique(c);
             const bool player = c->isPlayerCharacter();
@@ -468,7 +480,11 @@ namespace
         }
     }
 
-    bool ByDistance(const Marker& a, const Marker& b) { return a.distance < b.distance; }
+    bool ByDistance(const Marker& a, const Marker& b)
+    {
+        if (a.distance != b.distance) return a.distance < b.distance;
+        return Key(a.who) < Key(b.who);
+    }
 
     std::map<unsigned long long, CacheEntry>::iterator CacheFor(const hand& h, DWORD now)
     {
@@ -489,53 +505,216 @@ namespace
         return e;
     }
 
-    void KeepNearest(std::vector<Marker>& entries, const Marker& m, size_t limit)
+    bool ByVisibility(const Marker& a, const Marker& b)
+    {
+        if (a.inView != b.inView) return a.inView;
+        return ByDistance(a, b);
+    }
+
+    bool ByScanPriority(const Marker& a, const Marker& b)
+    {
+        if (a.inView != b.inView) return a.inView;
+        if (a.recruit != b.recruit) return a.recruit;
+        if (a.recruit && a.checkAge != b.checkAge) return a.checkAge > b.checkAge;
+        if (a.checked != b.checked) return !a.checked;
+        return ByDistance(a, b);
+    }
+
+    typedef bool (*MarkerOrder)(const Marker&, const Marker&);
+
+    void KeepCandidate(std::vector<Marker>& entries, const Marker& m, size_t limit, MarkerOrder order)
     {
         if (entries.size() == limit) {
-            if (m.distance >= entries.front().distance) return;
-            std::pop_heap(entries.begin(), entries.end(), ByDistance); entries.pop_back();
+            if (!order(m, entries.front())) return;
+            std::pop_heap(entries.begin(), entries.end(), order);
+            entries.pop_back();
         }
-        entries.push_back(m); std::push_heap(entries.begin(), entries.end(), ByDistance);
+        entries.push_back(m);
+        std::push_heap(entries.begin(), entries.end(), order);
     }
+
+    enum MarkerRole { RecruitRole = 1, TraderRole = 2, LeaderRole = 4 };
+
+    bool CanImprove(const std::vector<Marker>& entries, const Marker& m, size_t limit)
+    {
+        return entries.size() < limit || !entries.front().inView || ByDistance(m, entries.front());
+    }
+
+    void KeepMarkers(std::vector<Marker>& recruits, std::vector<Marker>& traders,
+                     std::vector<Marker>& leaders, Marker m, size_t limit, unsigned visibleRoles)
+    {
+        const bool recruit = m.recruit, trader = m.trader, leader = m.leader;
+        m.trader = false; m.leader = false; m.inView = (visibleRoles & RecruitRole) != 0;
+        if (recruit) KeepCandidate(recruits, m, limit, ByVisibility);
+        m.recruit = false; m.trader = trader; m.inView = (visibleRoles & TraderRole) != 0;
+        if (trader) KeepCandidate(traders, m, limit, ByVisibility);
+        m.trader = false; m.leader = leader; m.inView = (visibleRoles & LeaderRole) != 0;
+        if (leader) KeepCandidate(leaders, m, limit, ByVisibility);
+    }
+
+    void MergeMarkers(std::vector<Marker>& result, const std::vector<Marker>& recruits,
+                      const std::vector<Marker>& traders, const std::vector<Marker>& leaders)
+    {
+        result.assign(recruits.begin(), recruits.end());
+        result.insert(result.end(), traders.begin(), traders.end());
+        result.insert(result.end(), leaders.begin(), leaders.end());
+        std::sort(result.begin(), result.end(), ByDistance);
+        size_t used = 0;
+        for (size_t i = 0; i < result.size(); ++i)
+        {
+            const Marker& next = result[i];
+            if (used != 0 && Key(result[used - 1].who) == Key(next.who))
+            {
+                Marker& current = result[used - 1];
+                current.recruit |= next.recruit;
+                current.trader |= next.trader;
+                current.leader |= next.leader;
+            }
+            else
+                result[used++] = next;
+        }
+        result.resize(used);
+    }
+
+    struct MarkerLayout
+    {
+        int width, height, recruitLeft, coinLeft, starLeft, top, starTop;
+    };
+
+    bool IconInView(const MyGUI::IntSize& view, float x, float y, int width, int height)
+    {
+        return x > -width / 2.0f && x < view.width + width / 2.0f &&
+               y > 4.0f && y < view.height + height + 4.0f;
+    }
+
+    unsigned RolesInView(const Marker& m, const MyGUI::IntSize& view, float x, float y)
+    {
+        // A role that wins alone must not borrow a second icon's screen area.
+        unsigned roles = 0;
+        if ((m.recruit || m.trader) && IconInView(view, x, y, g_iconSize, g_iconSize * 36 / 38))
+        {
+            if (m.recruit) roles |= RecruitRole;
+            if (m.trader) roles |= TraderRole;
+        }
+        if (m.leader && IconInView(view, x, y, g_leaderSize, g_leaderSize))
+            roles |= LeaderRole;
+        return roles;
+    }
+
+    bool LayoutMarker(const Marker& marker, const MyGUI::IntSize& view,
+                      float x, float y, MarkerLayout& layout)
+    {
+        const int width = g_iconSize, height = width * 36 / 38;
+        const int widest = 2 * width + g_leaderSize + 8;
+        const int tallest = marker.leader && g_leaderSize > height ? g_leaderSize : height;
+        if (!(x >= -widest && x <= view.width + widest &&
+              y >= 0.0f && y <= view.height + tallest + 4))
+            return false;
+        const int count = (marker.recruit ? 1 : 0) + (marker.trader ? 1 : 0) + (marker.leader ? 1 : 0);
+        const int totalWidth = (marker.recruit ? width : 0) + (marker.trader ? width : 0) +
+                               (marker.leader ? g_leaderSize : 0) + (count - 1) * 4;
+        const int first = static_cast<int>(x) - totalWidth / 2;
+        if (first + totalWidth < 0 || first > view.width ||
+            static_cast<int>(y) - tallest - 4 > view.height)
+            return false;
+        layout.width = width;
+        layout.height = height;
+        layout.recruitLeft = first;
+        layout.coinLeft = first + (marker.recruit ? width + 4 : 0);
+        layout.starLeft = first + ((marker.recruit ? 1 : 0) + (marker.trader ? 1 : 0)) * (width + 4);
+        layout.top = static_cast<int>(y) - height - 4;
+        layout.starTop = static_cast<int>(y) - g_leaderSize - 4;
+        return true;
+    }
+
+    bool NearScreen(UtilityT* utility, const MyGUI::IntSize& view, Ogre::Vector3 position)
+    {
+        if (utility == NULL || view.width <= 0 || view.height <= 0)
+            return false;
+        // Only a dialogue-queue preference for actors without a visible role.
+        position.y += 2.2f + g_headGap;
+        const int margin = g_iconSize + g_leaderSize;
+        float x = 0.0f, y = 0.0f;
+        return SafeProject(utility, position, x, y) &&
+               x >= -margin && x <= view.width + margin &&
+               y >= -margin && y <= view.height + margin;
+    }
+
+    Ogre::Vector3 HeadAnchor(Character* c, int& bone, const Ogre::Vector3& base);
 
     void RefreshCandidates(DWORD now)
     {
-        g_markers.clear(); g_queue.clear();
-        static std::vector<Marker> pending;
-        pending.clear();
+        g_queue.clear();
+        static std::vector<Marker> recruits, traders, leaders, pending;
+        recruits.clear(); traders.clear(); leaders.clear(); pending.clear();
         const Ogre::Vector3 camera = ou->getCameraCenter();
+        UtilityT* const utility = Projection();
+        MyGUI::RenderManager* const render = MyGUI::RenderManager::getInstancePtr();
+        const MyGUI::IntSize view = render != NULL ? render->getViewSize() : MyGUI::IntSize(0, 0);
         const ogre_unordered_set<Character*>::type& all = ou->getCharacterUpdateList();
         for (ogre_unordered_set<Character*>::type::const_iterator it = all.begin(); it != all.end(); ++it)
         {
             Character* const c = *it;
             bool unique = false, recruitKind = false, trader = false, leader = false;
             float distance = 0.0f;
-            if (c == NULL || !SafeFilter(c, camera, unique, recruitKind, trader, leader, distance)) continue;
+            Ogre::Vector3 position;
+            if (c == NULL || !SafeFilter(c, camera, unique, recruitKind, trader, leader, distance, position)) continue;
             const hand& h=c->handle;
             std::map<unsigned long long, CacheEntry>::iterator e=g_cache.find(Key(h));
             if (e != g_cache.end()) e->second.seen=now;
             Marker m;
             m.who=h; m.unique=unique; m.trader=trader; m.leader=leader; m.distance=distance;
-            m.bone=e != g_cache.end() ? e->second.bone : -2;
-            m.recruit=recruitKind && e != g_cache.end() && e->second.checked && e->second.recruitable;
-            // Visible leaders/traders are selected from ALL loaded characters.
-            if (m.recruit || trader || leader) KeepNearest(g_markers, m, g_maxMarkers);
-            if (recruitKind && (e == g_cache.end() || !e->second.checked || now-e->second.stamp >= kCacheMs))
-                KeepNearest(pending, m, kQueueLimit);
+            m.bone = e != g_cache.end() && now - e->second.boneStamp < kCacheMs ? e->second.bone : -2;
+            m.checked = e != g_cache.end() && e->second.checked;
+            m.checkAge = m.checked ? now - e->second.stamp : 0;
+            m.recruit = recruitKind && m.checked && e->second.recruitable;
+            const bool show = m.recruit || trader || leader;
+            const bool scan = recruitKind && (!m.checked || m.checkAge >= kCacheMs);
+            if (!show && !scan) continue;
+            m.inView = false;
+            const bool canPlace = (m.recruit && CanImprove(recruits, m, g_maxMarkers)) ||
+                                  (trader && CanImprove(traders, m, g_maxMarkers)) ||
+                                  (leader && CanImprove(leaders, m, g_maxMarkers));
+            if (canPlace)
+            {
+                unsigned rolesInView = 0;
+                if (utility != NULL && view.width > 0 && view.height > 0)
+                {
+                    float x = 0.0f, y = 0.0f;
+                    if (SafeProject(utility, HeadAnchor(c, m.bone, position), x, y))
+                        rolesInView = RolesInView(m, view, x, y);
+                    // Reuse a known candidate's bone even if its role loses the cap.
+                    if (e != g_cache.end() &&
+                        (e->second.bone != m.bone || now - e->second.boneStamp >= kCacheMs))
+                    {
+                        e->second.bone = m.bone;
+                        e->second.boneStamp = now;
+                    }
+                }
+                m.inView = rolesInView != 0;
+                KeepMarkers(recruits, traders, leaders, m, g_maxMarkers, rolesInView);
+            }
+            else if (scan)
+                m.inView = NearScreen(utility, view, position);
+            if (scan) KeepCandidate(pending, m, kQueueLimit, ByScanPriority);
         }
         for (std::map<unsigned long long, CacheEntry>::iterator e=g_cache.begin(); e!=g_cache.end();) {
             if (now-e->second.seen >= kForgetMs) {
                 g_cacheAge.erase(e->second.age); g_cache.erase(e++);
             } else ++e;
         }
-        std::sort(g_markers.begin(), g_markers.end(), ByDistance);
+        MergeMarkers(g_markers, recruits, traders, leaders);
         for (size_t i=0; i<g_markers.size(); ++i) {
-            const hand& h=g_markers[i].who;
-            std::map<unsigned long long, CacheEntry>::iterator e=CacheFor(h, now);
-            g_markers[i].bone=now-e->second.boneStamp >= kCacheMs ? -2 : e->second.bone;
+            const Marker& m = g_markers[i];
+            CacheEntry& entry = CacheFor(m.who, now)->second;
+            if (m.bone != -2 && (entry.bone != m.bone || now - entry.boneStamp >= kCacheMs))
+            {
+                entry.bone = m.bone;
+                entry.boneStamp = now;
+            }
         }
-        std::sort(pending.begin(), pending.end(), ByDistance);
-        // Reverse order: queue.back() is the nearest unchecked character.
+        std::sort(pending.begin(), pending.end(), ByScanPriority);
+        // Reverse order: queue.back() has the highest scan priority.
         for (size_t n=pending.size(); n>0; --n) g_queue.push_back(pending[n-1].who);
     }
 
@@ -814,6 +993,7 @@ namespace
     {
         __try
         {
+            if (c->isDead()) return false;
             out = c->getPosition();
             return true;
         }
@@ -824,11 +1004,9 @@ namespace
     }
 
     // bone - из кэша персонажа; -2 - найти и запомнить.
-    bool HeadPosition(Character* c, int& bone, Ogre::Vector3& out)
+    Ogre::Vector3 HeadAnchor(Character* c, int& bone, const Ogre::Vector3& base)
     {
-        Ogre::Vector3 base;
-        if (!SafePosition(c, base))
-            return false;
+        Ogre::Vector3 out;
         if (bone == -2)
         {
             bone = -1;
@@ -836,15 +1014,15 @@ namespace
                 if (TryBone(c, i, base, out))
                     bone = i;
         }
-        // кость вдруг пропала (смена модели) - позиция + 2,2, как у LtEast
-        if (bone >= 0 && !TryBone(c, bone, base, out)) bone = -1;
+        else if (bone >= 0 && !TryBone(c, bone, base, out))
+            bone = -1;
         if (bone < 0)
         {
             out = base;
             out.y += 2.2f;
         }
         out.y += g_headGap;
-        return true;
+        return out;
     }
 
     // Последнее, что выставлено значку, - чтобы не трогать MyGUI без нужды.
@@ -883,6 +1061,11 @@ namespace
 
     void Draw(DWORD now)
     {
+        if (g_markers.empty())
+        {
+            HideAll();
+            return;
+        }
         UtilityT* const utility = Projection();
         MyGUI::RenderManager* const render = MyGUI::RenderManager::getInstancePtr();
         if (utility == NULL || render == NULL)
@@ -891,17 +1074,20 @@ namespace
             return;
         }
         const MyGUI::IntSize view = render->getViewSize();
+        const Ogre::Vector3 camera = ou->getCameraCenter();
         const float pulse = 0.5f + 0.5f * static_cast<float>(sin((now % 1600) / 1600.0 * 6.2831853));
         int drawn = 0;
         int coins = 0, stars = 0;
-        for (size_t i = 0; i < g_markers.size() && drawn + coins + stars < g_maxMarkers; ++i)
+        for (size_t i = 0; i < g_markers.size(); ++i)
         {
             Marker& marker = g_markers[i];
             Character* const c = marker.who.getCharacter();
-            Ogre::Vector3 head;
-            const int boneBefore = marker.bone;
-            if (c == NULL || !HeadPosition(c, marker.bone, head))
+            Ogre::Vector3 base;
+            if (c == NULL || !SafePosition(c, base) ||
+                !(base.squaredDistance(camera) <= g_maxDistanceSquared))
                 continue;
+            const int boneBefore = marker.bone;
+            const Ogre::Vector3 head = HeadAnchor(c, marker.bone, base);
             if (boneBefore != marker.bone)
             {
                 std::map<unsigned long long, CacheEntry>::iterator e = g_cache.find(Key(marker.who));
@@ -911,25 +1097,8 @@ namespace
                 }
             }
             float x = 0.0f, y = 0.0f;
-            if (!SafeProject(utility, head, x, y))
-                continue;
-            // облачко реплики из атласа игры, 38x36; низом на точке, зазор 4 - как у LtEast
-            const int width = g_iconSize;
-            const int height = g_iconSize * 36 / 38;
-            // Each icon has its own width. Stars are square and bottom-aligned.
-            const int count = (marker.recruit ? 1 : 0) + (marker.trader ? 1 : 0) + (marker.leader ? 1 : 0);
-            const int totalWidth = (marker.recruit ? width : 0) + (marker.trader ? width : 0) +
-                                   (marker.leader ? g_leaderSize : 0) + (count - 1) * 4;
-            const int centre = static_cast<int>(x);
-            const int top = static_cast<int>(y) - height - 4;
-            const int starTop = static_cast<int>(y) - g_leaderSize - 4;
-            const int first = centre - totalWidth / 2;
-            const int recruitLeft = first;
-            const int coinLeft = first + (marker.recruit ? width + 4 : 0);
-            const int starLeft = first + ((marker.recruit ? 1 : 0) + (marker.trader ? 1 : 0)) * (width + 4);
-            const int tallest = marker.leader && g_leaderSize > height ? g_leaderSize : height;
-            if (first + totalWidth < 0 || static_cast<int>(y) < 0 || first > view.width ||
-                static_cast<int>(y) - tallest - 4 > view.height)
+            MarkerLayout layout;
+            if (!SafeProject(utility, head, x, y) || !LayoutMarker(marker, view, x, y, layout))
                 continue;
             if (marker.recruit)
             {
@@ -941,26 +1110,26 @@ namespace
                 float alpha = g_alpha;
                 if (unique && g_pulseUnique)
                     alpha *= 0.55f + 0.45f * pulse;
-                Place(icon, g_iconState[drawn], created, MyGUI::IntCoord(recruitLeft, top, width, height),
+                Place(icon, g_iconState[drawn], created, MyGUI::IntCoord(layout.recruitLeft, layout.top, layout.width, layout.height),
                       unique ? g_uniqueColour : g_genericColour, alpha);
                 ++drawn;
             }
-            if (marker.trader && drawn + coins + stars < g_maxMarkers)
+            if (marker.trader)
             {
                 const bool created = g_widgets.Get(kPoolMax + coins) == NULL;
                 MyGUI::ImageBox* const coin = Coin(coins);
                 if (coin == NULL)
                     break;
-                Place(coin, g_coinState[coins], created, MyGUI::IntCoord(coinLeft, top, width, height),
+                Place(coin, g_coinState[coins], created, MyGUI::IntCoord(layout.coinLeft, layout.top, layout.width, layout.height),
                       g_traderColour, g_alpha);
                 ++coins;
             }
-            if (marker.leader && drawn + coins + stars < g_maxMarkers)
+            if (marker.leader)
             {
                 const bool created = g_widgets.Get(2 * kPoolMax + stars) == NULL;
                 MyGUI::ImageBox* const star = Star(stars);
                 if (star == NULL) break;
-                Place(star, g_starState[stars], created, MyGUI::IntCoord(starLeft, starTop, g_leaderSize, g_leaderSize), g_leaderColour, g_alpha);
+                Place(star, g_starState[stars], created, MyGUI::IntCoord(layout.starLeft, layout.starTop, g_leaderSize, g_leaderSize), g_leaderColour, g_alpha);
                 ++stars;
             }
         }
@@ -1068,7 +1237,8 @@ extern "C" __declspec(dllexport) void MCM_Describe(MCM_Api* api)
     api->toggle(api, kSec, "PulseUnique", Tr("Pulse on unique"), Tr("The markers of unique characters gently pulse."), 1, 0);
     api->integer(api, kSec, "HeightAboveHead", Tr("Height above the head, cm"), Tr("How high over the head bone the marker hangs."), 40, 0, 300, 0);
     api->integer(api, kSec, "MaxDistance", Tr("Distance, m"), Tr("Characters farther than this from the centre of the camera are not marked."), 150, 20, 5000, 0);
-    api->integer(api, kSec, "MaxMarkers", Tr("Markers at most"), Tr("The nearest ones are shown."), 64, 8, 128, 0);
+    api->integer(api, kSec, "MaxMarkers", Tr("Marker limit per type"),
+                 Tr("Separate limit for recruits, traders and leaders. Prefers characters in view, then the nearest."), kDefaultMarkerLimit, 8, kPoolMax, 0);
     api->section(api, Tr("Diagnostics"));
     api->toggle(api, kSec, "Debug", Tr("Detailed log"), Tr("In RE_Kenshi_log.txt: who was found recruitable, and every 10 seconds how many are marked and checked."), 0, 0);
 }
