@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-01",
+  "date": "2026-12-03",
   "mods": {
     "PatientSelfAid": {
       "nexus": 2193,
@@ -199,17 +199,17 @@
     "Formations": {
       "nexus": 2235,
       "workshop_id": 3821113149,
-      "version": "4",
-      "archive_sha256": "05cb2dab08f70bc67fce393d37f056ae7ead612425e872eea1af11c4ad1e3034",
-      "dll_sha256": "3a14e29290e628e52a1872dd07f74a17e8b4fbf640b1760d36ee1aa52c0780d8",
-      "bilingual_change_note_sha256": "111b9491cf072adab2f6633c231d02bbc067055cdf1237f6dcb105cb3f874435",
-      "steam_version": "4",
-      "nexus_version": "4",
-      "published_msk": "2026-11-22T00:45:31.838405+03:00",
-      "nexus_confirmed_msk": "2026-11-22T00:40:00+03:00",
-      "nexus_archive_sha256": "05cb2dab08f70bc67fce393d37f056ae7ead612425e872eea1af11c4ad1e3034",
-      "nexus_dll_sha256": "3a14e29290e628e52a1872dd07f74a17e8b4fbf640b1760d36ee1aa52c0780d8",
-      "steam_confirmed_msk": "2026-11-22T00:45:31.838405+03:00"
+      "version": "5",
+      "archive_sha256": "475e05d2d4164aa7716b389c33ce8a25a9e773b19f3dbfe349f84d0f6e0b19e9",
+      "dll_sha256": "0a26c40111d85c91e985cae0035370d7b6d9b0cd7335977e3dad5a1ad5cacb52",
+      "bilingual_change_note_sha256": "d6388909e4b6c9ac85614bbfc7ce36a7dce13c6e72fe7b0634e336117bf1fc00",
+      "steam_version": "5",
+      "nexus_version": "5",
+      "published_msk": "2026-12-03T01:14:37.285302+03:00",
+      "nexus_confirmed_msk": "2026-12-03T01:14:31.557608+03:00",
+      "nexus_archive_sha256": "475e05d2d4164aa7716b389c33ce8a25a9e773b19f3dbfe349f84d0f6e0b19e9",
+      "nexus_dll_sha256": "0a26c40111d85c91e985cae0035370d7b6d9b0cd7335977e3dad5a1ad5cacb52",
+      "steam_confirmed_msk": "2026-12-03T01:14:38.492550+03:00"
     },
     "Hidden-Faction-Relations": {
       "nexus": 2208,

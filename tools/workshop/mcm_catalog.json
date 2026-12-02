@@ -428,12 +428,12 @@
     "source_export": [
       {
         "path": "D:\\DEV\\Kenshi\\forks\\LEOPARD-Kenshi-Forks\\Formations\\Formations.cpp",
-        "line": 893,
+        "line": 1029,
         "method": "direct"
       }
     ],
     "dll_export_verified": true,
-    "published_version": "4"
+    "published_version": "5"
   },
   {
     "package": "Hidden-Faction-Relations",
