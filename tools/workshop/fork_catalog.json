@@ -477,7 +477,7 @@
       "ru": "Автор приложил исходники к оригинальному моду в Steam Workshop; отдельный публичный репозиторий не подтверждён.",
       "en": "The author shipped source code with the original Steam Workshop mod; no separate public repository has been verified."
     },
-    "version": "4",
+    "version": "5",
     "changes": {
       "ru": [
         "Добавлен строй при следовании с 13 доступными фигурами: 3 игровых и 10 новых; выбор каждого отряда хранится с сохранением.",
@@ -529,6 +529,18 @@
         ],
         "ru": [
           "Ускорена стартовая настройка обработки приказов движения и расчёта позиции построения по камере."
+        ]
+      },
+      "5": {
+        "en": [
+          "Form up and finish marches on the selected floor. Slots beyond that floor are skipped, and a stopped leader no longer triggers a final formation before reaching the destination.",
+          "Military and Caravan in the AI tab now select the layouts shown by their labels. Existing saves and per-squad choices remain compatible.",
+          "Reduced repeated work while previewing formations and when medics have no active rally task. Improved cleanup of preview markers when the interface or world reloads."
+        ],
+        "ru": [
+          "Отряд строится и завершает марш на выбранном этаже. Точки за краем этого этажа пропускаются. Если ведущий остановился раньше цели, отряд не перестраивается на месте остановки.",
+          "Военный и караванный строй во вкладке ИИ теперь соответствуют своим подписям. Существующие сохранения и настройки строя отдельных отрядов совместимы.",
+          "Снижена нагрузка при предпросмотре строя и простое медиков без активной задачи сбора. Улучшена очистка меток предпросмотра при перезагрузке интерфейса или мира."
         ]
       }
     },

@@ -184,13 +184,17 @@
     ]
   },
   "Formations": {
-    "version": "4",
-    "published_version": "3",
+    "version": "5",
+    "published_version": "4",
     "en": [
-      "Reduced startup work for handling movement orders and computing formation positions from the camera."
+      "Form up and finish marches on the selected floor. Slots beyond that floor are skipped, and a stopped leader no longer triggers a final formation before reaching the destination.",
+      "Military and Caravan in the AI tab now select the layouts shown by their labels. Existing saves and per-squad choices remain compatible.",
+      "Reduced repeated work while previewing formations and when medics have no active rally task. Improved cleanup of preview markers when the interface or world reloads."
     ],
     "ru": [
-      "Ускорена стартовая настройка обработки приказов движения и расчёта позиции построения по камере."
+      "Отряд строится и завершает марш на выбранном этаже. Точки за краем этого этажа пропускаются. Если ведущий остановился раньше цели, отряд не перестраивается на месте остановки.",
+      "Военный и караванный строй во вкладке ИИ теперь соответствуют своим подписям. Существующие сохранения и настройки строя отдельных отрядов совместимы.",
+      "Снижена нагрузка при предпросмотре строя и простое медиков без активной задачи сбора. Улучшена очистка меток предпросмотра при перезагрузке интерфейса или мира."
     ]
   },
   "TauntExpansion": {
