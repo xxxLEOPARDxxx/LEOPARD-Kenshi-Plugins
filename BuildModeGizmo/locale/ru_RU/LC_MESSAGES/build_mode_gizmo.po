@@ -91,3 +91,12 @@ msgstr "Стрелочки на любом здании в меню разраб
 
 msgid "Developer menu (Shift+F12), normal build mode: select any building - yours or not, built or not - and move it with the arrows right away. In the interior mode the game does this itself."
 msgstr "Меню разработчика (Shift+F12), обычный режим строительства: выделите любое здание - своё или чужое, достроенное или нет - и сразу двигайте его стрелочками. В режиме интерьеров это делает сама игра."
+
+msgid "Building previews and materials"
+msgstr "Миниатюры построек и материалы"
+
+msgid "Show a thumbnail and material quantities in each building row. Use the arrows to see the cost of another variant."
+msgstr "Показывать миниатюру и количество материалов в каждой строке списка построек. Стрелками в карточке можно посмотреть стоимость другого варианта."
+
+msgid "No materials"
+msgstr "Материалы не нужны"

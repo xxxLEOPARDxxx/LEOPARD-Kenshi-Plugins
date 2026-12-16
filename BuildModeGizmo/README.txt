@@ -5,6 +5,21 @@ BuildModeGizmo — стрелочки на своей стройплощадке
 
 ЧТО ДЕЛАЕТ
 
+В меню строительства выберите категорию. Для каждой доступной группы
+зданий в списке появятся миниатюра и количество каждого материала.
+Если материалы не нужны, об этом будет отдельная строка. Если у материала
+нет значка, появится его название. У выбранной группы меняйте вариант
+стрелками в штатной карточке здания, чтобы увидеть его стоимость в списке.
+Колесо мыши прокручивает список, щелчок по строке начинает размещение.
+Для меню разработчика сохраняется штатный список.
+
+Building previews
+Choose a category in the normal build menu to see thumbnails and material
+quantities. Change the selected variant with the original arrows to update
+its cost. Scroll with the mouse wheel and click a row to place the building.
+Items without icons show a name. The editor keeps its original list.
+Turn off Building previews and materials in MCM to restore the simple list.
+
 Поставили здание, подтвердили — а место оказалось неудачным. Раньше
 оставалось разобрать площадку и ставить заново или лезть в меню
 разработчика (Shift+F12).
@@ -114,6 +129,8 @@ BuildModeGizmo.ini рядом с DLL. Читается при запуске и�
 MCM — сразу.
 
   Enabled              0 отключает плагин целиком.
+  BuildPreviews        1 - миниатюры и материалы в списке построек,
+                       0 - обычный список. Меняется без перезапуска.
   SiteArrows           стрелочки на своей стройплощадке (основной режим).
   SnapToGround         1 - после сдвига здание опускается на землю (как
                        было); 0 - остаётся на высоте, до которой подняли.

@@ -91,3 +91,12 @@ msgstr "Arrows on any building in the developer build mode"
 
 msgid "Developer menu (Shift+F12), normal build mode: select any building - yours or not, built or not - and move it with the arrows right away. In the interior mode the game does this itself."
 msgstr "Developer menu (Shift+F12), normal build mode: select any building - yours or not, built or not - and move it with the arrows right away. In the interior mode the game does this itself."
+
+msgid "Building previews and materials"
+msgstr "Building previews and materials"
+
+msgid "Show a thumbnail and material quantities in each building row. Use the arrows to see the cost of another variant."
+msgstr "Show a thumbnail and material quantities in each building row. Use the arrows to see the cost of another variant."
+
+msgid "No materials"
+msgstr "No materials"

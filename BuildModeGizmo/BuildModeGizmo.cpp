@@ -103,6 +103,23 @@
 #include <ogre/OgreMovableObject.h>
 #include <ogre/OgreInstancedEntity.h>
 #include <mygui/MyGUI_InputManager.h>
+#include <mygui/MyGUI_ListBox.h>
+#include <mygui/MyGUI_Gui.h>
+#include <mygui/MyGUI_ScrollView.h>
+#include <mygui/MyGUI_ImageBox.h>
+#include <mygui/MyGUI_Button.h>
+#include <mygui/common/baselayout/BaseLayout.h>
+#include <kenshi/GameData.h>
+#include <kenshi/GameDataManager.h>
+#include <kenshi/Research.h>
+#include <kenshi/KingOfRenderThread.h>
+#include <kenshi/Renderer.h>
+#include <kenshi/RenderToTextureotron.h>
+#include <OgreResourceGroupManager.h>
+#include <OgreTextureManager.h>
+#include <WidgetRef.h>
+#include "BuildPreviewPolicy.h"
+#include <kenshi/gui/BuildModeWindow.h>
 
 extern "C" IMAGE_DOS_HEADER __ImageBase;
 
@@ -126,6 +143,7 @@ namespace
 
     // Стрелочки на своей стройплощадке в обычной игре (основной режим).
     bool g_siteArrows = true;
+    bool g_buildPreviews = true;
     bool g_snapToGround = true;     // после перестройки площадка садится на землю (как раньше)
 
     // Первая версия: стрелочки в режиме строительства редактора.
@@ -185,6 +203,7 @@ namespace
         fputs("\n[BuildModeGizmo]\n", f);
         fputs("Enabled=1\n", f);
         fputs("SiteArrows=1\n", f);
+        fputs("BuildPreviews=1\n", f);
         fputs("EditorArrows=0\n", f);
         fputs("SkipDuringPlacement=1\n", f);
         fputs("ApplyChanges=0\n", f);
@@ -217,6 +236,8 @@ namespace
         KLocLog::SetEnabled(g_debug);
         g_siteArrows =
             GetPrivateProfileIntA(section, "SiteArrows", 1, ini.c_str()) != 0;
+        g_buildPreviews =
+            GetPrivateProfileIntA(section, "BuildPreviews", 1, ini.c_str()) != 0;
         g_snapToGround =
             GetPrivateProfileIntA(section, "SnapToGround", 1, ini.c_str()) != 0;
         g_editorArrows =
@@ -1254,11 +1275,14 @@ namespace
         g_origBoxUpdate(self, m);
     }
 
+    #include "BuildPreviews.h"
+
     void (*g_origGuiUpdate)(ForgottenGUI* thisptr) = NULL;
 
     void GuiUpdate_hook(ForgottenGUI* thisptr)
     {
         g_origGuiUpdate(thisptr);
+        BuildPreviews::tick();
         TickSite();
     }
 
@@ -1307,6 +1331,7 @@ extern "C" __declspec(dllexport) void MCM_Describe(MCM_Api* api)
         api->info(api, Tr("Move arrows on your construction site: shift a placed building before it is built, without the developer menu."));
     api->section(api, Tr("Construction sites"));
     api->toggle(api, "BuildModeGizmo", "Enabled", Tr("Enabled"), Tr("Turns the whole plugin on or off."), 1, MCM_RESTART);
+    api->toggle(api, "BuildModeGizmo", "BuildPreviews", Tr("Building previews and materials"), Tr("Show a thumbnail and material quantities in each building row. Use the arrows to see the cost of another variant."), 1, 0);
     api->toggle(api, "BuildModeGizmo", "SiteArrows", Tr("Arrows on your construction site"), Tr("Select your building that is not built yet: move arrows appear on it. Drag an arrow to shift it, the window button switches to rotation. Close the window to hide them."), 1, 0);
     api->toggle(api, "BuildModeGizmo", "SnapToGround", Tr("Settle on the ground after a move"), Tr("When the arrow is released, the building is rebuilt where it now stands, and the game puts it on the ground. Off - it stays at the height you raised it to."), 1, 0);
     api->section(api, Tr("Developer menu"));
@@ -1334,8 +1359,12 @@ __declspec(dllexport) void startPlugin()
             KenshiLib::GetRealAddress(&ForgottenGUI::update),
             GuiUpdate_hook, &g_origGuiUpdate))
     {
-        ErrorLog("BuildModeGizmo: could not hook the interface update, no site arrows");
+        ErrorLog("BuildModeGizmo: could not hook the interface update, no site arrows or previews");
     }
+    else if (KenshiLib::SUCCESS != KenshiLib::AddHook(
+            KenshiLib::GetRealAddress(&BuildModeWindow::listBuildingGroups),
+            BuildPreviews::listed, &BuildPreviews::original))
+        ErrorLog("BuildModeGizmo: building previews unavailable, using native list");
 
     // Рамка выделения не мешает тянуть стрелочку.
     if (KenshiLib::SUCCESS != KenshiLib::AddHook(

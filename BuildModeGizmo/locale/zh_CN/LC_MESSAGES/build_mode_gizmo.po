@@ -91,3 +91,12 @@ msgstr "开发者建造模式下任意建筑显示移动箭头"
 
 msgid "Developer menu (Shift+F12), normal build mode: select any building - yours or not, built or not - and move it with the arrows right away. In the interior mode the game does this itself."
 msgstr "开发者菜单（Shift+F12）普通建造模式：选中任意建筑（无论是否属于你、是否建成），即可直接用箭头移动。室内模式下游戏本身已支持。"
+
+msgid "Building previews and materials"
+msgstr "建筑预览和材料"
+
+msgid "Show a thumbnail and material quantities in each building row. Use the arrows to see the cost of another variant."
+msgstr "在建筑列表的每一行显示缩略图和所需材料数量。使用箭头可查看其他型号的建造成本。"
+
+msgid "No materials"
+msgstr "无需材料"
