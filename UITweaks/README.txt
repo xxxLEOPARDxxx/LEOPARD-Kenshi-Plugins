@@ -50,6 +50,18 @@ categories along the top. All shows every branch.
 - Blueprint-only technologies are excluded. Turn Research tree off in MCM
   to restore the original tab. The INI default is ResearchTree=1 in [Tweaks].
 
+UI Tweaks 17 / В разработке / In development
+
+Новое меню сохранения и загрузки заменяет опцию снимков. Поиск, сортировка,
+фильтр автосохранений, виртуальные папки и карточка справа. Прежние снимки
+и настройки сохраняются. Повторное открытие того же окна больше не создаёт
+дублирующиеся обработчики выбора строки. См. раздел 11.
+
+New save and load menu replaces Save screenshots. Search, sort, filter
+autosaves, group saves in virtual folders and see details on the right.
+Existing screenshots and settings are kept. Reopening the same dialog no
+longer registers duplicate selection handlers. See SAVE PREVIEWS below.
+
 Prepared release 13 / Подготовленный выпуск 13 (2026-11-02)
 
 English
@@ -252,26 +264,25 @@ VERSION 10 CHANGES (30 OCTOBER 2026)
    пересборку: все подписи пересобирались каждый кадр. Плагин пропускает
    такой вызов, когда место то же. SkipSameMoves (1), действует сразу.
 
-11. Снимки сохранений.
-   При успешном сохранении сохраняется кадр игры с HUD, мини-картой и
-   панелями персонажей. Меню сохранения/загрузки, меню паузы и его затемнение
-   в снимок не входят. Переключения окон и захвата рабочего стола нет.
-   При выборе существующего слота его снимок появляется под окном сохранения
-   или загрузки, в главном меню и в уже загруженной игре. Поддерживаются ручные сохранения,
-   перезапись, quicksave и сменяемые autosave. Старые сейвы без снимка
-   загружаются как обычно; без изображения рамка полностью скрыта.
-   До выбора строки рамка скрыта, в том числе при автоматически подсвеченной
-   первой строке. Нажатие на эту строку тоже показывает снимок. Пропорции
-   сохраняются без обрезки: рамка растягивается по ширине окна.
-   Окно сразу при открытии поднимается выше, оставляя место под снимок,
-   и не сдвигается при выборе другой строки. При нехватке высоты снимок
-   уменьшается без обрезки и располагается по центру рамки;
-   список, кнопки и правая панель остаются штатными.
-   SavePreviews (1), MCM «Сохранённые игры», действует сразу.
-   «Высота окна сохранения/загрузки, %» — 100–160, по умолчанию 120;
-   применяется при следующем открытии окна. 100 возвращает исходную высоту.
-   Увеличивается сам список сейвов; размер не накапливается при повторных
-   открытиях. Ограничения экрана и места под снимок учитываются автоматически.
+11. Новое меню сохранения и загрузки.
+   В MCM откройте «Сохранённые игры». Настройка заменяет прежнюю опцию
+   снимков и сохраняет её значение (SavePreviews=1). Отключите её, чтобы
+   вернуться к штатному меню и выключить создание снимков.
+   Введите часть названия, фракции, места или папки для поиска. Нажмите
+   заголовок столбца для сортировки, повторно - для обратного порядка.
+   Сначала показаны свежие сохранения. Автосохранения можно скрыть.
+   Выберите строку для просмотра данных и снимка справа. Двойной щелчок
+   в окне загрузки загружает игру. Для нового сейва введите имя внизу.
+   Подтверждение перезаписи, удаление одного выбранного слота, сброс позиции
+   отряда и параметры импорта обрабатывает игра. Импорт доступен из главного меню.
+   Нажмите «+ Новая папка», чтобы создать группу. Выбирайте группы через
+   «Все сохранения». Поставьте галочки у нужных строк и нажмите «Переместить...».
+   Вариант «Без папки» снимает привязку. Папки виртуальные, пути файлов
+   не меняются. Перезапись слота сохраняет его привязку.
+   Снимки игры с интерфейсом создаются при ручном, быстром и автоматическом
+   сохранении без меню паузы и сохранения. Старые сейвы без снимка работают.
+   Высота окна (100-160%, исходно 120%) применяется при следующем открытии.
+   На маленьком экране или с несовместимой разметкой остаётся штатный список.
 
 
 С КАКИМ ИНТЕРФЕЙСОМ РАБОТАЕТ
@@ -313,17 +324,25 @@ VERSION 10 CHANGES (30 OCTOBER 2026)
 
 SAVE PREVIEWS / ТЕХНИЧЕСКИЙ СПРАВОЧНИК
 
-  SavePreviews=1: live MCM toggle, no restart flag. The preview appears below
-  the existing Save Game or Load Game dialog. Native controls retain their layout.
-  The dialog is raised once when opened to reserve preview space; row changes
-  never move it. User dragging is respected. The frame inherits the XML skin.
-  Missing/invalid previews have no visible frame or placeholder.
-  SaveDialogHeightPercent=120 (range 100..160) expands the native window and
-  its vertically stretched GamesList. It applies at the next opening, including
-  when screenshots are disabled. Separate weak-root base-size records for Save
-  and Load prevent repeated or alternating opens from compounding the size.
-  Height is capped by the viewport and reserved preview space; 100 restores the
-  native base height. No game restart is required for this setting.
+  SavePreviews=1: New save and load menu. The MCM switch replaces Save
+  screenshots and keeps its value. Search names, factions, locations and folder
+  names. Click a heading to sort, then click again to reverse. Date starts with
+  the newest save. Hide autosaves only affects the displayed list.
+  Select a row for a screenshot and details. Double-click to load. Enter a
+  name in Save Game to create a save. Original confirmation dialogs, squad
+  reset and import options remain in Kenshi. Import is available from the
+  title screen. Delete works on one selected save at a time.
+  Click + New folder to create a group. Use All saves to browse groups.
+  Tick several rows, then Move to assign a group or No folder to ungroup.
+  Groups use the full slot path, so overwriting a slot keeps its group.
+  The private catalog %LOCALAPPDATA%\Kenshi\UITweaks-save-folders.txt
+  is separate from the saves. Moving rows never relocates save files.
+  Visible rows are reused. Only a background reader inspects quick.save for
+  optional table data. Missing metadata does not prevent native selection.
+  SaveDialogHeightPercent=120 (100-160) applies on next open. At 120 the
+  new dialog uses about 5/6 of screen height. Small screens or unsupported
+  layouts keep the native list and separate preview. With SavePreviews off,
+  100 restores the original window height.
 
   uitweaks-preview.bin is an optional, separately owned file inside the exact
   save directory. It contains a 40-byte versioned header and a lossless PNG (up to

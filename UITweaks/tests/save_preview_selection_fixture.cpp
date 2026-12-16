@@ -15,7 +15,7 @@ struct LoadSaveWindow{MyGUI::Widget*mMainWidget;MyGUI::MultiListBox*list;std::ve
 struct SaveManager{LoadSaveWindow*loadMenu,*saveMenu;static SaveManager*getSingleton();};
 static SaveManager manager;SaveManager*SaveManager::getSingleton(){return &manager;}
 struct Ref{MyGUI::Widget*p;Ref():p(NULL){}MyGUI::Widget*get(){return p;}void set(MyGUI::Widget*w){p=w;}};
-static Ref root,saveList;static bool enabled=true,selectionActive=false;
+static Ref root,saveList,subscribed[2];static bool enabled=true,selectionActive=false;
 static unsigned draws=0,nativeShows=0,nativeInfos=0,subscriptions=0,anchors=0;static std::string selectedPath;
 static void Hide(){selectionActive=false;selectedPath.clear();}
 static void Cancel(){}static void ErrorLog(const std::string&){}
@@ -42,7 +42,7 @@ int main()
     list.index=1;ListChanged(&list,1);CHECK(selectedPath=="D:/root-b/same"&&draws==2);
     Info(&menu,0);CHECK(selectedPath=="C:/root-a/same"); // native mapped index is authoritative for refresh
     list.index=size_t(-1);ListChanged(&list,list.index);CHECK(!selectionActive&&selectedPath.empty());
-    list.index=0;Show(&manager);CHECK(!selectionActive&&draws==3&&selectedPath.empty());
+    list.index=0;Show(&manager);CHECK(subscriptions==1&&!selectionActive&&draws==3&&selectedPath.empty());
     root.set(NULL);MouseActivated(NULL,0);CHECK(!selectionActive&&selectedPath.empty()); // menu already destroyed by earlier callback
     root.set(&window);window.visible=false;MouseActivated(NULL,0);CHECK(!selectionActive);window.visible=true;
     enabled=false;MouseActivated(NULL,0);CHECK(!selectionActive);enabled=true;

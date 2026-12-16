@@ -140,6 +140,7 @@
 #include <kenshi/Renderer.h>
 #include <kenshi/RenderToTextureotron.h>
 #include "SavePreviews.h"
+#include "SaveBrowser.h"
 #include "ResearchGraph.h"
 #include "ResearchView.h"
 
@@ -3748,6 +3749,7 @@ namespace
     void GuiUpdate_hook(ForgottenGUI* thisptr)
     {
         g_origGuiUpdate(thisptr);
+        if(!au||!au->titleScreen)UITSavePreviews::Browser::update();
         ResearchTree::safeTick();
         TrackRightButton();             // ПКМ над интерфейсом - не приказ в мир
 
@@ -3801,8 +3803,8 @@ extern "C" __declspec(dllexport) void MCM_Describe(MCM_Api* api)
     api->section(api, Tr("Performance"));
     api->toggle(api, "Tweaks", "SkipSameMoves", Tr("Skip unchanged UI geometry"), Tr("Skip unchanged name positions and repeated relative sizes of plain interface widgets. Real pixel size changes, derived controls and explicit refreshes still work."), 1, 0);
     api->section(api, Tr("Saved games"));
-    api->integer(api, "Tweaks", "SaveDialogHeightPercent", Tr("Save/load window height, %"), Tr("Height of the save and load windows relative to the game's original size. A taller list shows more saves. Limited by the screen and preview space. Applies when the window is next opened; 100 keeps the original height."), 120, 100, 160, 0);
-    api->toggle(api, "Tweaks", "SavePreviews", Tr("Save screenshots"), Tr("Capture the game with its HUD when a save succeeds, excluding save/load and pause menus. Select an existing slot in Save Game or Load Game to see its screenshot below the window. Works with manual saves, quicksaves and autosaves; slots without an image show no preview."), 1, 0);
+    api->integer(api, "Tweaks", "SaveDialogHeightPercent", Tr("Save/load window height, %"), Tr("Adjust the dialog height the next time it opens. The new menu fills about five sixths of the screen at 120%. With the native menu, 100% restores the original height."), 120, 100, 160, 0);
+    api->toggle(api, "Tweaks", "SavePreviews", Tr("New save and load menu"), Tr("Search and sort saves, organize them in virtual folders and see details and a screenshot on the right. Includes HUD screenshots for manual saves, quicksaves and autosaves. Folders leave save files in place."), 1, 0);
     api->section(api, Tr("Diagnostics"));
     api->toggle(api, "Tweaks", "Debug", Tr("Detailed log"), Tr("Lists every description panel created and its flags in RE_Kenshi_log.txt - useful if the scroll bar did not appear."), 0, 0);
 }

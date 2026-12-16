@@ -70,6 +70,9 @@ namespace UITSavePreviews
     static std::vector<unsigned char> thumbnail;
     static unsigned thumbW=0,thumbH=0;
     static Writer* writer=NULL;
+    namespace Browser {static void update();static void shutdown();static void stop();}
+    static PreviewWidgetRef inlineImage,subscribed[2];
+    static bool imageChanged=false;
     static PreviewWidgetRef root,panel,image,saveList,sizedRoots[2];
     static SavePreviewPolicy::DialogHeightState dialogHeights[2];
     static int dialogHeightPercent=120;
@@ -183,6 +186,8 @@ namespace UITSavePreviews
     }
     static void ClearTexture()
     {
+        imageChanged=true;
+        if(inlineImage.get())inlineImage.get()->castType<MyGUI::ImageBox>()->setImageTexture("");
         if(image.get())image.get()->castType<MyGUI::ImageBox>()->setImageTexture("");
         if(texture){MyGUI::RenderManager* manager=MyGUI::RenderManager::getInstancePtr();if(manager)manager->destroyTexture(texture);texture=NULL;}
     }
@@ -218,6 +223,8 @@ namespace UITSavePreviews
             const Ogre::PixelBox pixels(header.width,header.height,1,Ogre::PF_BYTE_RGBA,&rgba[0]);
             native->getBuffer()->blitFromMemory(pixels);
             image.get()->castType<MyGUI::ImageBox>()->setImageTexture(texture->getName());
+            imageChanged=true;
+            if(inlineImage.get())inlineImage.get()->castType<MyGUI::ImageBox>()->setImageTexture(texture->getName());
             displayedRevision=header;displayed=true;
         }
         catch(...){ClearTexture();ErrorLog("UITweaks: cannot create save preview texture");}
@@ -290,6 +297,7 @@ namespace UITSavePreviews
                 if(index<menu->games.size())LoadPreview(FullPath(menu->games[index].location+"/"+menu->games[index].name));
             }
         }
+        if(inlineImage.get()){if(panel.get()->getVisible())panel.get()->setVisible(false);return;}
         const MyGUI::IntSize view=MyGUI::RenderManager::getInstance().getViewSize();
         const MyGUI::IntCoord r=root.get()->getAbsoluteCoord();
         const SavePreviewPolicy::Placement position=SavePreviewPolicy::PlacePreview(r.left,r.top,r.width,r.height,view.width,view.height,
@@ -330,7 +338,15 @@ namespace UITSavePreviews
     }
     static void SafePreGui(void* target)
     {
-        try{if(!inCapture&&OnMain()&&MainTarget(target))Tick();}
+        try
+        {
+            if(!inCapture&&OnMain()&&MainTarget(target))
+            {
+                // Title-screen dialogs can precede the in-world GUI update.
+                if(au&&au->titleScreen)Browser::update();
+                Tick();
+            }
+        }
         catch(...){Cancel();enabled=false;ErrorLog("UITweaks: save preview interface update failed; previews disabled");}
     }
     static void AddModal(std::vector<MyGUI::Widget*>& roots,MyGUI::Widget* w)
@@ -486,8 +502,13 @@ namespace UITSavePreviews
             LoadSaveWindow* menu=reinterpret_cast<LoadSaveWindow*>(self->loadMenu);SizeMenu(menu);AnchorMenu(menu);if(!enabled)return;EnsurePanel(menu);
             if(menu&&menu->list)
             {
-                saveList.set(menu->list);menu->list->eventListChangePosition+=MyGUI::newDelegate(&ListChanged);
-                unsigned visited=0;SubscribeColumns(menu->list,visited,0);
+                saveList.set(menu->list);
+                if(subscribed[0].get()!=menu->list)
+                {
+                    subscribed[0].set(menu->list);
+                    menu->list->eventListChangePosition+=MyGUI::newDelegate(&ListChanged);
+                    unsigned visited=0;SubscribeColumns(menu->list,visited,0);
+                }
             }
             Tick();
         }
@@ -501,8 +522,13 @@ namespace UITSavePreviews
             LoadSaveWindow* menu=reinterpret_cast<LoadSaveWindow*>(self->saveMenu);SizeMenu(menu,true);AnchorMenu(menu);if(!enabled)return;EnsurePanel(menu);
             if(menu&&menu->list)
             {
-                saveList.set(menu->list);menu->list->eventListChangePosition+=MyGUI::newDelegate(&ListChanged);
-                unsigned visited=0;SubscribeColumns(menu->list,visited,0);
+                saveList.set(menu->list);
+                if(subscribed[1].get()!=menu->list)
+                {
+                    subscribed[1].set(menu->list);
+                    menu->list->eventListChangePosition+=MyGUI::newDelegate(&ListChanged);
+                    unsigned visited=0;SubscribeColumns(menu->list,visited,0);
+                }
             }
             Tick();
         }
@@ -526,6 +552,7 @@ namespace UITSavePreviews
     {
         // No MyGUI/GPU access: the platform may already have destroyed its
         // texture wrappers. The engine owns those; this worker owns CPU data only.
+        Browser::stop();
         enabled=installed=false;pending.Reset();thumbnail.clear();world=NULL;renderer=NULL;
         if(writer)
         {
@@ -540,6 +567,7 @@ namespace UITSavePreviews
         Cancel();
         // Native ForgottenGUI::shutDown destroys its MyGUI manager. Release
         // our children, texture and unlink registrations before that happens.
+        Browser::shutdown();subscribed[0].release();subscribed[1].release();
         ClearTexture();
         if(panel.get())MyGUI::Gui::getInstance().destroyWidget(panel.get());
         root.release();panel.release();image.release();saveList.release();sizedRoots[0].release();sizedRoots[1].release();

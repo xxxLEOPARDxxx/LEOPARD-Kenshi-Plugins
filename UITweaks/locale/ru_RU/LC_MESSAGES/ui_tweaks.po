@@ -8,20 +8,20 @@ msgstr ""
 msgid "Saved games"
 msgstr "Сохранённые игры"
 
-msgid "Save screenshots"
-msgstr "Снимки сохранений"
+msgid "New save and load menu"
+msgstr "Новое меню сохранения и загрузки"
 
 msgid "Save/load window height, %"
 msgstr "Высота окна сохранения/загрузки, %"
 
-msgid "Height of the save and load windows relative to the game's original size. A taller list shows more saves. Limited by the screen and preview space. Applies when the window is next opened; 100 keeps the original height."
-msgstr "Высота окон сохранения и загрузки относительно исходного размера игры. Более высокий список вмещает больше сейвов. Ограничивается экраном и местом под снимок. Применяется при следующем открытии окна; 100 сохраняет исходную высоту."
+msgid "Adjust the dialog height the next time it opens. The new menu fills about five sixths of the screen at 120%. With the native menu, 100% restores the original height."
+msgstr "Высота изменится при следующем открытии окна. При 120% новое меню занимает около 5/6 высоты экрана. Для обычного меню 100% возвращает исходную высоту."
 
 msgid "No preview available"
 msgstr "Нет снимка сохранения"
 
-msgid "Capture the game with its HUD when a save succeeds, excluding save/load and pause menus. Select an existing slot in Save Game or Load Game to see its screenshot below the window. Works with manual saves, quicksaves and autosaves; slots without an image show no preview."
-msgstr "При успешном сохранении делает снимок игры с HUD, без меню сохранения, загрузки и паузы. Выберите существующий слот в меню сохранения или загрузки, чтобы увидеть снимок под окном. Поддерживает ручные, быстрые и автоматические сохранения; у слотов без изображения предпросмотр скрыт."
+msgid "Search and sort saves, organize them in virtual folders and see details and a screenshot on the right. Includes HUD screenshots for manual saves, quicksaves and autosaves. Folders leave save files in place."
+msgstr "Поиск, сортировка и виртуальные папки. Справа - данные сейва и снимок игры с интерфейсом. Снимки создаются при ручном, быстром и автоматическом сохранении. Папки не меняют пути файлов."
 
 msgid "Interface tweaks"
 msgstr "Правки интерфейса"
@@ -291,3 +291,90 @@ msgstr "Робототехника"
 
 msgid "Building upgrade"
 msgstr "Улучшение постройки"
+
+msgid "Search"
+msgstr "Поиск"
+
+msgid "+ New folder"
+msgstr "+ Новая папка"
+
+msgid "Hide autosaves"
+msgstr "Скрыть автосохранения"
+
+msgid "No screenshot"
+msgstr "Нет снимка"
+
+msgid "Game time"
+msgstr "Время игры"
+
+msgid "Version"
+msgstr "Версия"
+
+msgid "Saved"
+msgstr "Сохранено"
+
+msgid "Faction"
+msgstr "Фракция"
+
+msgid "Squad size"
+msgstr "Размер отряда"
+
+msgid "Money"
+msgstr "Средства"
+
+msgid "Location"
+msgstr "Место"
+
+msgid "Import game..."
+msgstr "Импорт игры..."
+
+msgid "Move..."
+msgstr "Переместить..."
+
+msgid "Delete"
+msgstr "Удалить"
+
+msgid "Apply"
+msgstr "Применить"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Folder name"
+msgstr "Название папки"
+
+msgid "Move to folder"
+msgstr "Переместить в папку"
+
+msgid "Choose folder"
+msgstr "Выбрать папку"
+
+msgid "No folder"
+msgstr "Без папки"
+
+msgid "All saves"
+msgstr "Все сохранения"
+
+msgid "Enter a unique folder name"
+msgstr "Введите новое название папки"
+
+msgid "Cannot save folders"
+msgstr "Не удалось сохранить список папок"
+
+msgid "Saves"
+msgstr "Сохранений"
+
+msgid "Name"
+msgstr "Название"
+
+msgid "Squad"
+msgstr "Отряд"
+
+msgid "Days"
+msgstr "Дни"
+
+msgid "Date"
+msgstr "Дата"
+
+msgid "Day"
+msgstr "День"

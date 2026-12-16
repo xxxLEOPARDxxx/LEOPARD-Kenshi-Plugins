@@ -8,20 +8,20 @@ msgstr ""
 msgid "Saved games"
 msgstr "Saved games"
 
-msgid "Save screenshots"
-msgstr "Save screenshots"
+msgid "New save and load menu"
+msgstr "New save and load menu"
 
 msgid "Save/load window height, %"
 msgstr "Save/load window height, %"
 
-msgid "Height of the save and load windows relative to the game's original size. A taller list shows more saves. Limited by the screen and preview space. Applies when the window is next opened; 100 keeps the original height."
-msgstr "Height of the save and load windows relative to the game's original size. A taller list shows more saves. Limited by the screen and preview space. Applies when the window is next opened; 100 keeps the original height."
+msgid "Adjust the dialog height the next time it opens. The new menu fills about five sixths of the screen at 120%. With the native menu, 100% restores the original height."
+msgstr "Adjust the dialog height the next time it opens. The new menu fills about five sixths of the screen at 120%. With the native menu, 100% restores the original height."
 
 msgid "No preview available"
 msgstr "No preview available"
 
-msgid "Capture the game with its HUD when a save succeeds, excluding save/load and pause menus. Select an existing slot in Save Game or Load Game to see its screenshot below the window. Works with manual saves, quicksaves and autosaves; slots without an image show no preview."
-msgstr "Capture the game with its HUD when a save succeeds, excluding save/load and pause menus. Select an existing slot in Save Game or Load Game to see its screenshot below the window. Works with manual saves, quicksaves and autosaves; slots without an image show no preview."
+msgid "Search and sort saves, organize them in virtual folders and see details and a screenshot on the right. Includes HUD screenshots for manual saves, quicksaves and autosaves. Folders leave save files in place."
+msgstr "Search and sort saves, organize them in virtual folders and see details and a screenshot on the right. Includes HUD screenshots for manual saves, quicksaves and autosaves. Folders leave save files in place."
 
 msgid "Interface tweaks"
 msgstr "Interface tweaks"
@@ -291,3 +291,90 @@ msgstr "Robotics"
 
 msgid "Building upgrade"
 msgstr "Building upgrade"
+
+msgid "Search"
+msgstr "Search"
+
+msgid "+ New folder"
+msgstr "+ New folder"
+
+msgid "Hide autosaves"
+msgstr "Hide autosaves"
+
+msgid "No screenshot"
+msgstr "No screenshot"
+
+msgid "Game time"
+msgstr "Game time"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Saved"
+msgstr "Saved"
+
+msgid "Faction"
+msgstr "Faction"
+
+msgid "Squad size"
+msgstr "Squad size"
+
+msgid "Money"
+msgstr "Money"
+
+msgid "Location"
+msgstr "Location"
+
+msgid "Import game..."
+msgstr "Import game..."
+
+msgid "Move..."
+msgstr "Move..."
+
+msgid "Delete"
+msgstr "Delete"
+
+msgid "Apply"
+msgstr "Apply"
+
+msgid "Cancel"
+msgstr "Cancel"
+
+msgid "Folder name"
+msgstr "Folder name"
+
+msgid "Move to folder"
+msgstr "Move to folder"
+
+msgid "Choose folder"
+msgstr "Choose folder"
+
+msgid "No folder"
+msgstr "No folder"
+
+msgid "All saves"
+msgstr "All saves"
+
+msgid "Enter a unique folder name"
+msgstr "Enter a unique folder name"
+
+msgid "Cannot save folders"
+msgstr "Cannot save folders"
+
+msgid "Saves"
+msgstr "Saves"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Squad"
+msgstr "Squad"
+
+msgid "Days"
+msgstr "Days"
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Day"
+msgstr "Day"

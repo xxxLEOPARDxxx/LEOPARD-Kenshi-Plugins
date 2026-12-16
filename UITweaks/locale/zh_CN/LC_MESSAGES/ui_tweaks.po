@@ -8,20 +8,20 @@ msgstr ""
 msgid "Saved games"
 msgstr "存档"
 
-msgid "Save screenshots"
-msgstr "存档截图"
+msgid "New save and load menu"
+msgstr "新版保存和载入菜单"
 
 msgid "Save/load window height, %"
 msgstr "保存/载入窗口高度，%"
 
-msgid "Height of the save and load windows relative to the game's original size. A taller list shows more saves. Limited by the screen and preview space. Applies when the window is next opened; 100 keeps the original height."
-msgstr "保存和载入窗口相对于游戏原始尺寸的高度。加高列表可显示更多存档，受屏幕和预览空间限制。下次打开窗口时生效；100保持原始高度。"
+msgid "Adjust the dialog height the next time it opens. The new menu fills about five sixths of the screen at 120%. With the native menu, 100% restores the original height."
+msgstr "下次打开窗口时生效。新版菜单在 120% 时占屏幕高度的约六分之五。原版菜单在 100% 时恢复原始高度。"
 
 msgid "No preview available"
 msgstr "暂无预览图"
 
-msgid "Capture the game with its HUD when a save succeeds, excluding save/load and pause menus. Select an existing slot in Save Game or Load Game to see its screenshot below the window. Works with manual saves, quicksaves and autosaves; slots without an image show no preview."
-msgstr "保存成功时截取包含HUD的游戏画面，排除保存、载入和暂停菜单。在保存或载入菜单中选择已有存档，截图会显示在窗口下方。支持手动保存、快速保存和自动保存；没有截图的存档不显示预览。"
+msgid "Search and sort saves, organize them in virtual folders and see details and a screenshot on the right. Includes HUD screenshots for manual saves, quicksaves and autosaves. Folders leave save files in place."
+msgstr "支持搜索、排序和虚拟文件夹，右侧显示存档详情和截图。手动、快速和自动存档时会截取含界面的画面。文件夹不会移动存档文件。"
 
 msgid "Interface tweaks"
 msgstr "界面调整"
@@ -291,3 +291,90 @@ msgstr "机器人技术"
 
 msgid "Building upgrade"
 msgstr "建筑升级"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "+ New folder"
+msgstr "+ 新建文件夹"
+
+msgid "Hide autosaves"
+msgstr "隐藏自动存档"
+
+msgid "No screenshot"
+msgstr "无截图"
+
+msgid "Game time"
+msgstr "游戏时间"
+
+msgid "Version"
+msgstr "版本"
+
+msgid "Saved"
+msgstr "保存时间"
+
+msgid "Faction"
+msgstr "派系"
+
+msgid "Squad size"
+msgstr "队伍人数"
+
+msgid "Money"
+msgstr "资金"
+
+msgid "Location"
+msgstr "地点"
+
+msgid "Import game..."
+msgstr "导入游戏..."
+
+msgid "Move..."
+msgstr "移动..."
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Apply"
+msgstr "应用"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Folder name"
+msgstr "文件夹名称"
+
+msgid "Move to folder"
+msgstr "移至文件夹"
+
+msgid "Choose folder"
+msgstr "选择文件夹"
+
+msgid "No folder"
+msgstr "无文件夹"
+
+msgid "All saves"
+msgstr "全部存档"
+
+msgid "Enter a unique folder name"
+msgstr "请输入未使用的文件夹名称"
+
+msgid "Cannot save folders"
+msgstr "无法保存文件夹"
+
+msgid "Saves"
+msgstr "存档"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Squad"
+msgstr "队伍"
+
+msgid "Days"
+msgstr "天数"
+
+msgid "Date"
+msgstr "日期"
+
+msgid "Day"
+msgstr "第几天"

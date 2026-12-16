@@ -1,11 +1,13 @@
 """Verify three compiled locales and actual vanilla/Dark skin resources (no UI control)."""
 from pathlib import Path
-import gettext,json,xml.etree.ElementTree as ET
+import gettext,json,re,xml.etree.ElementTree as ET
 here=Path(__file__).resolve().parent;mod=here.parent
-keys=['Saved games','Save screenshots','No preview available',
+keys=['Saved games','New save and load menu','No preview available',
       'Save/load window height, %',
-      "Height of the save and load windows relative to the game's original size. A taller list shows more saves. Limited by the screen and preview space. Applies when the window is next opened; 100 keeps the original height.",
-      'Capture the game with its HUD when a save succeeds, excluding save/load and pause menus. Select an existing slot in Save Game or Load Game to see its screenshot below the window. Works with manual saves, quicksaves and autosaves; slots without an image show no preview.']
+      "Adjust the dialog height the next time it opens. The new menu fills about five sixths of the screen at 120%. With the native menu, 100% restores the original height.",
+      'Search and sort saves, organize them in virtual folders and see details and a screenshot on the right. Includes HUD screenshots for manual saves, quicksaves and autosaves. Folders leave save files in place.']
+browser=(mod/'SaveBrowser.h').read_text(encoding='utf-8')
+keys+=sorted(set(re.findall(r'Tr\("([^"]+)"\)',browser)))
 for language in ('en_GB','ru_RU','zh_CN'):
     with (mod/'locale'/language/'LC_MESSAGES/ui_tweaks.mo').open('rb') as f:catalog=gettext.GNUTranslations(f)
     for key in keys:
@@ -30,7 +32,18 @@ for name,overrides in [('vanilla',{}),('Dark UI Advanced',resources(game/'mods/D
     assert props.get('FontName') and props.get('TextColour'),name
     empty,_=effective[widget.attrib['skin']]
     assert any(node.attrib.get('type') in ('SimpleText','EditText') for node in empty.findall('BasisSkin')),name
-    assert 'ImageBox' in effective,name
+    required={'Kenshi_ScrollBarV','Kenshi_ListBoxEmpty','Kenshi_Button1','PanelEmpty','Kenshi_EditBox',
+              'Kenshi_GenericTextBox','Kenshi_TickBoxSkin','ImageBox'}
+    assert required<=set(effective),(name,required-set(effective))
+    for mode in ('Save','Load'):
+        layout=f'Kenshi_{mode}GamePanel.layout'
+        path=game/'mods'/name/'gui/layout'/layout
+        if not path.exists():path=game/'data/gui/layout'/layout
+        root=ET.parse(path).find('Widget')
+        children={n.get('name') for n in root.findall('Widget')}
+        assert {'lbTitle','GamesList',mode+'Button','CancelButton'}<=children
+        assert ({'SaveEditBox'} if mode=='Save' else {'ResetTickBox','lbResetSquadPosition'})<=children
+        assert root.find('Widget/Widget[@name="InfoPanel"]') is not None
     report[name]={'frame':str(frame_path),'text_template':str(text_path),
                   'font':props['FontName'],'text_colour':props['TextColour'],'frame_size':frame.attrib['size']}
 out=here/'_generated';out.mkdir(exist_ok=True)
