@@ -1,4 +1,38 @@
 UI Tweaks — доработки интерфейса, которых не сделать разметкой
+Дерево исследований / Research tree
+
+На вкладке «Изучение» выберите категорию или «Все». Стрелки по краям
+прокручивают категории. Вверху слева «Список» возвращает стандартный вид,
+«Дерево» открывает схему. Переключатель «Дерево исследований» в MCM
+отключает эту функцию целиком. В INI это ResearchTree=1 в разделе [Tweaks].
+
+- Перетаскивайте дерево средней кнопкой мыши. Колесо меняет масштаб
+  относительно курсора, кнопка с процентом возвращает 100%, «Вписать»
+  подбирает масштаб в пределах 45-100%. Большие ветки можно прокручивать.
+- Наведите мышь для просмотра связей и описания. ЛКМ закрепляет выбор.
+  Внизу видны требования и результаты. Если требуется другое исследование,
+  выберите его стрелками на строке «Требуется» и нажмите на название.
+- Двойной щелчок или «В очередь» передаёт запрос игре. Для перестановки
+  и отмены используйте обычную очередь справа. Цвета поясняет легенда.
+- «Иконки» показывает миниатюру доступного результата, «Уровни» добавляет
+  уровень в карточку. В компактном виде статус передаётся цветом названия.
+  Технологии, доступные только по чертежам, в дерево не входят.
+
+In Research, select a category or All. Use the side arrows for more
+categories. List restores the original interface and Tree returns to the
+graph. Turn Research tree off in MCM to disable the feature entirely.
+The default is ResearchTree=1 under [Tweaks].
+
+- Middle-drag to pan and use the wheel to zoom around the pointer. Click
+  the percentage for 100% or Fit for a scale between 45% and 100%.
+- Hover for connections and details. Click to keep a selection. Requirements
+  and unlocks appear below. Cycle through prerequisites with the arrows
+  and click the name to jump to the corresponding technology.
+- Double-click or press Queue to request research. The game checks costs
+  and requirements. Reorder and cancel in the usual queue on the right.
+- Icons shows a preview when available. Levels adds the tier to each card.
+  In compact mode the name colour indicates status. Blueprint-only
+  technologies are excluded.
 
 Prepared release 13 / Подготовленный выпуск 13 (2026-11-02)
 

@@ -195,3 +195,60 @@ msgstr "Пропуск неизменной геометрии"
 
 msgid "Skip unchanged name positions and repeated relative sizes of plain interface widgets. Real pixel size changes, derived controls and explicit refreshes still work."
 msgstr "Пропускать повторное смещение имён и относительный размер обычных элементов интерфейса, если пиксели не изменились. Реальное изменение размера, особые элементы и явное обновление продолжают работать."
+
+msgid "Research tree"
+msgstr "Дерево исследований"
+
+msgid "Browse technologies by tier and category. Drag with the middle mouse button, zoom with the wheel, click for details or double-click to queue. Switch back with List."
+msgstr "Показывает исследования по уровням и категориям. СКМ - перемещение, колесо - масштаб, ЛКМ - описание, двойной щелчок - в очередь. Кнопка «Список» возвращает обычный вид."
+
+msgid "Available"
+msgstr "Доступно"
+
+msgid "Completed"
+msgstr "Изучено"
+
+msgid "Queued"
+msgstr "В очереди"
+
+msgid "Missing materials"
+msgstr "Нет материалов"
+
+msgid "Locked"
+msgstr "Закрыто"
+
+msgid "Other"
+msgstr "Прочее"
+
+msgid "All"
+msgstr "Все"
+
+msgid "Fit"
+msgstr "Вписать"
+
+msgid "Icons"
+msgstr "Иконки"
+
+msgid "Levels"
+msgstr "Уровни"
+
+msgid "Queue"
+msgstr "В очередь"
+
+msgid "Middle drag to pan, wheel to zoom, double-click to queue"
+msgstr "СКМ - сдвиг, колесо - масштаб, двойной щелчок - в очередь"
+
+msgid "Prerequisite"
+msgstr "Требуется"
+
+msgid "Tier"
+msgstr "Уровень"
+
+msgid "Tree"
+msgstr "Дерево"
+
+msgid "List"
+msgstr "Список"
+
+msgid "Core"
+msgstr "Основные"

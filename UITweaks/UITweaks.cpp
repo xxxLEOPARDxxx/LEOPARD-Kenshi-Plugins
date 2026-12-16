@@ -138,6 +138,8 @@
 #include <kenshi/Renderer.h>
 #include <kenshi/RenderToTextureotron.h>
 #include "SavePreviews.h"
+#include "ResearchGraph.h"
+#include "ResearchView.h"
 
 extern "C" IMAGE_DOS_HEADER __ImageBase;
 
@@ -149,6 +151,7 @@ namespace
     // ---------------------------------------------------------------
 
     bool g_enabled = true;
+    bool g_researchTree = true;
     bool g_scrollDescription = true;
     int g_rowHeight = 30;
     int g_barInset = 5;
@@ -282,6 +285,7 @@ namespace
         fputs("Enabled=1\n", f);
         fputs("; Queue row height changes take effect after restarting the game.\n", f);
         fputs("QueueRowHeight=30\n", f);
+        fputs("ResearchTree=1\n", f);
         fputs("QueueBarInset=5\n", f);
         fputs("SquadPortraitRows=2\n", f);
         fputs("SquadAutoGrow=1\n", f);
@@ -328,6 +332,7 @@ namespace
             GetPrivateProfileIntA("Tweaks", "ProgressBarDrop", 2, ini.c_str());
         g_progressGrowUp =
             GetPrivateProfileIntA("Tweaks", "ProgressBarGrowUp", 1, ini.c_str());
+        g_researchTree = GetPrivateProfileIntA("Tweaks", "ResearchTree", 1, ini.c_str()) != 0;
         g_scrollDescription =
             GetPrivateProfileIntA("Tweaks", "ScrollDescription", 1,
                                   ini.c_str()) != 0;
@@ -3732,11 +3737,14 @@ namespace
         }
     }
 
+#include "ResearchTree.h"
+
     void (*g_origGuiUpdate)(ForgottenGUI* thisptr) = NULL;
 
     void GuiUpdate_hook(ForgottenGUI* thisptr)
     {
         g_origGuiUpdate(thisptr);
+        ResearchTree::safeTick();
         TrackRightButton();             // ПКМ над интерфейсом - не приказ в мир
 
         if (g_enabled)
@@ -3763,6 +3771,7 @@ extern "C" __declspec(dllexport) void MCM_Describe(MCM_Api* api)
     api->section(api, Tr("General"));
     api->toggle(api, "Tweaks", "Enabled", Tr("Enabled"), Tr("Interface fixes that layouts cannot do. Each one can be turned off below."), 1, MCM_RESTART);
     api->section(api, Tr("Research and crafting queues"));
+    api->toggle(api, "Tweaks", "ResearchTree", Tr("Research tree"), Tr("Browse technologies by tier and category. Drag with the middle mouse button, zoom with the wheel, click for details or double-click to queue. Switch back with List."), 1, 0);
     api->integer(api, "Tweaks", "QueueRowHeight", Tr("Row height, px"), Tr("Row height in the research and crafting queues. The game gives about 16 and Russian text does not fit. 0 - the game's height."), 30, 0, 80, MCM_RESTART);
     api->integer(api, "Tweaks", "QueueBarInset", Tr("Bar inset, px"), Tr("Gap between the progress fill and the row frame. The plugin draws its own fill across the whole frame. 0 - the bar is left to the game."), 5, 0, 16, 0);
     api->section(api, Tr("Squads tab"));

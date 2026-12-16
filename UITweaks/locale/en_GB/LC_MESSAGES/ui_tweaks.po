@@ -195,3 +195,60 @@ msgstr "Skip unchanged UI geometry"
 
 msgid "Skip unchanged name positions and repeated relative sizes of plain interface widgets. Real pixel size changes, derived controls and explicit refreshes still work."
 msgstr "Skip unchanged name positions and repeated relative sizes of plain interface widgets. Real pixel size changes, derived controls and explicit refreshes still work."
+
+msgid "Research tree"
+msgstr "Research tree"
+
+msgid "Browse technologies by tier and category. Drag with the middle mouse button, zoom with the wheel, click for details or double-click to queue. Switch back with List."
+msgstr "Browse technologies by tier and category. Drag with the middle mouse button, zoom with the wheel, click for details or double-click to queue. Switch back with List."
+
+msgid "Available"
+msgstr "Available"
+
+msgid "Completed"
+msgstr "Completed"
+
+msgid "Queued"
+msgstr "Queued"
+
+msgid "Missing materials"
+msgstr "Missing materials"
+
+msgid "Locked"
+msgstr "Locked"
+
+msgid "Other"
+msgstr "Other"
+
+msgid "All"
+msgstr "All"
+
+msgid "Fit"
+msgstr "Fit"
+
+msgid "Icons"
+msgstr "Icons"
+
+msgid "Levels"
+msgstr "Levels"
+
+msgid "Queue"
+msgstr "Queue"
+
+msgid "Middle drag to pan, wheel to zoom, double-click to queue"
+msgstr "Middle drag to pan, wheel to zoom, double-click to queue"
+
+msgid "Prerequisite"
+msgstr "Prerequisite"
+
+msgid "Tier"
+msgstr "Tier"
+
+msgid "Tree"
+msgstr "Tree"
+
+msgid "List"
+msgstr "List"
+
+msgid "Core"
+msgstr "Core"

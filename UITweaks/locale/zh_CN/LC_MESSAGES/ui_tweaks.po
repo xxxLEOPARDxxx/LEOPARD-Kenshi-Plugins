@@ -195,3 +195,60 @@ msgstr "跳过未变化的界面几何"
 
 msgid "Skip unchanged name positions and repeated relative sizes of plain interface widgets. Real pixel size changes, derived controls and explicit refreshes still work."
 msgstr "跳过未变化的名称位置和普通界面控件的重复相对尺寸设置。实际像素尺寸变化、派生控件和显式刷新仍正常执行。"
+
+msgid "Research tree"
+msgstr "科技树"
+
+msgid "Browse technologies by tier and category. Drag with the middle mouse button, zoom with the wheel, click for details or double-click to queue. Switch back with List."
+msgstr "按等级和类别查看科技。按住鼠标中键拖动，滚轮缩放，单击查看详情，双击加入队列。点击列表恢复原始视图。"
+
+msgid "Available"
+msgstr "可研究"
+
+msgid "Completed"
+msgstr "已研究"
+
+msgid "Queued"
+msgstr "已排队"
+
+msgid "Missing materials"
+msgstr "缺少材料"
+
+msgid "Locked"
+msgstr "未解锁"
+
+msgid "Other"
+msgstr "其他"
+
+msgid "All"
+msgstr "全部"
+
+msgid "Fit"
+msgstr "适应窗口"
+
+msgid "Icons"
+msgstr "图标"
+
+msgid "Levels"
+msgstr "等级"
+
+msgid "Queue"
+msgstr "加入队列"
+
+msgid "Middle drag to pan, wheel to zoom, double-click to queue"
+msgstr "按住中键拖动，滚轮缩放，双击加入队列"
+
+msgid "Prerequisite"
+msgstr "前置科技"
+
+msgid "Tier"
+msgstr "等级"
+
+msgid "Tree"
+msgstr "科技树"
+
+msgid "List"
+msgstr "列表"
+
+msgid "Core"
+msgstr "核心"
