@@ -1,6 +1,6 @@
 #pragma once
-// Included once inside UITweaks' private namespace. The native tab still owns
-// both description panels, the desk warning, and the reorderable queue.
+// Single translation unit. Keep the native reorderable queue and desk warning.
+// All other research panes are owned by this view and hidden when the tab closes.
 namespace ResearchTree
 {
     using MyGUI::Widget;
@@ -10,17 +10,35 @@ namespace ResearchTree
     using MyGUI::Colour;
     using ResearchView::Camera;
     enum State { Ready, Done, Queued, Missing, Blocked, StateCount };
-    enum Command { Mode, Back, Forward, Minus, Fit, Plus, Actual, Icons, Levels,
-                   Add, Previous, Next, Jump, Commands, Categories = Commands,
-                   Card = Categories+12 };
+    enum Command { TreeMode, ListMode, Back, Forward, Minus, Fit, Plus, Actual, Icons, Levels,
+                   Add, Jump, Categories, Card = Categories+12 };
+    const char* const unlockKeys[]={"enable buildings","enable item","enable armour","enable backpack",
+        "enable weapon type","enable weapon model","enable crossbow","enable robotics","improve buildings"};
+    struct DetailRow
+    {
+        TextBox* label;
+        MyGUI::ImageBox* image;
+        Button* link;
+        int target;
+        std::string icon;
+        bool attempted;
+        std::string source;
+        int width, height;
+    };
+    struct ListLine
+    {
+        int index, level, top;
+        ListLine(int i,int l,int t) : index(i),level(l),top(t) {}
+    };
     struct Entry
     {
         std::string id, name, texture;
         bool iconChecked, checked;
         State cached;
         DWORD checkedAt;
-        std::string status;
-        Entry(GameData* d) : id(d->stringID), name(d->name), iconChecked(false), checked(false), cached(Blocked), checkedAt(0) {}
+        std::string status, summary, previewId;
+        bool summarized;
+        Entry(GameData* d) : id(d->stringID), name(d->name), iconChecked(false), checked(false), cached(Blocked), checkedAt(0), summarized(false) {}
     };
     struct Tile
     {
@@ -28,8 +46,10 @@ namespace ResearchTree
         Widget* line;
         TextBox *name, *status;
         MyGUI::ImageBox* image;
-        int index;
-        Tile() : box(NULL), line(NULL), name(NULL), status(NULL), image(NULL), index(-1) {}
+        int index, displayed, flags;
+        State lastState;
+        std::string lastStatus;
+        Tile() : box(NULL), line(NULL), name(NULL), status(NULL), image(NULL), index(-1), displayed(-1), flags(-1), lastState(Blocked) {}
     };
 
     std::string number(int n)
@@ -46,7 +66,7 @@ namespace ResearchTree
         case Ready: return Tr("Available");
         case Done: return Tr("Completed");
         case Queued: return Tr("Queued");
-        case Missing: return Tr("Missing materials");
+        case Missing: return Tr("Unavailable");
         default: return Tr("Locked");
         }
     }
@@ -55,9 +75,9 @@ namespace ResearchTree
     {
         switch (s)
         {
-        case Ready: return Colour(.98f,.80f,.44f);
+        case Ready: return Colour(.97f,.94f,.84f);
         case Done: return Colour(.54f,.80f,.52f);
-        case Queued: return Colour(.45f,.79f,.97f);
+        case Queued: return Colour(.96f,.82f,.62f);
         case Missing: return Colour(.99f,.49f,.42f);
         default: return Colour(.64f,.63f,.60f);
         }
@@ -68,24 +88,42 @@ namespace ResearchTree
         if (!d) return Blocked;
         if (tech->isFinished(d)) return Done;
         if (tech->isInQueue(d)) return Queued;
-        if (tech->needsATechBench(d)>0 || !tech->checkRequirements(d,true,false)) return Blocked;
-        return tech->canPayCosts(d) ? Ready : Missing;
+        if (!tech->checkRequirements(d,true,false)) return Blocked;
+        if (tech->needsATechBench(d)>0) return Missing;
+        return tech->hasPaidFor(d) || tech->canPayCosts(d) ? Ready : Missing;
     }
 
     struct Tree
     {
-        // Only these roots can be destroyed by the vanilla UI independently.
-        WidgetRef root, toggle, types, blueprints, heading, title;
-        bool savedVisible[4], hidden, active, failed, list, icons, levels, dragging;
+        WidgetRef root, toolbar, detail;
+        WidgetRef retired[6], moved[4]; // native frames and queue controls
+        IntCoord oldRect[4];
+        bool savedVisible[6], hidden, active, failed, list, icons, levels;
         bool dirty, relayout, fit, rebuild;
-        int category, first, selected, focused, relation, pending, pressed, lastX, lastY;
+        int category, first, selected, focused, pending, pressed, clicked;
+        int jumpTarget, detailIndex, listOffset, listChoice, contentHeight;
+        int pageWidth, pageHeight, detailWidth;
+        bool updating, detailDirty;
+        ResearchView::Pan pan;
+        MyGUI::ScrollView* scroll;
+        MyGUI::ListBox* groups;
+        MyGUI::ScrollBar* scrollbar;
+        TextBox* measure;
+        Widget* swatch[StateCount];
+        std::vector<DetailRow> rows;
+        std::vector<ListLine> linesByLevel;
+        std::map<std::string,int> ids;
+        size_t usedRows, fixedRows;
+        int fixedBottom;
         DWORD refresh, lastIcon;
-        bool iconWork;
+        bool iconWork, detailWork;
+        int imageTop, pinnedOffset;
+        DWORD detailRefresh;
         Research* owner; // identity only, never dereferenced
         Widget *canvas, *wires, *cards;
         Button* controls[Card];
         TextBox* legend[StateCount];
-        TextBox* help;
+        TextBox* caption;
         std::vector<TextBox*> tiers;
         std::vector<Widget*> segments;
         std::vector<Tile> tiles;
@@ -96,31 +134,41 @@ namespace ResearchTree
         ResearchGraph::Layout layout;
         Camera camera;
 
-        Tree() : hidden(false), active(false), failed(false), list(false), icons(false), levels(false),
-            dragging(false), dirty(true), relayout(true), fit(true), rebuild(true), category(0), first(0),
-            selected(-1), focused(-1), relation(0), pending(-1), pressed(-1), lastX(0), lastY(0), refresh(0), lastIcon(0), iconWork(false),
-            owner(NULL), canvas(NULL), wires(NULL), cards(NULL) {}
+        Tree() : hidden(false), active(false), failed(false), list(false), icons(true), levels(false),
+            dirty(true), relayout(true), fit(true), rebuild(true), category(0), first(0),
+            selected(-1), focused(-1), pending(-1), pressed(-1), clicked(-1), jumpTarget(-1), detailIndex(-1),
+            listOffset(0), listChoice(-1), contentHeight(0), pageWidth(0), pageHeight(0), detailWidth(0),
+            updating(false), detailDirty(true), scroll(NULL), groups(NULL), scrollbar(NULL), measure(NULL),
+            usedRows(0), fixedRows(0), fixedBottom(0), refresh(0), lastIcon(0), iconWork(false), detailWork(false), imageTop(-1), pinnedOffset(0), detailRefresh(0), owner(NULL), canvas(NULL), wires(NULL), cards(NULL) {}
 
         void native(bool hide)
         {
-            if (hidden == hide) return;
-            Widget* targets[] = { types.get(),blueprints.get(),heading.get(),title.get() };
-            for (int i=0;i<4;++i)
+            if (hidden==hide) return;
+            if (hide)
+                for (int j=0;j<4;++j)
+                    if (moved[j].get()) oldRect[j]=moved[j].get()->getCoord();
+            for (int i=0;i<6;++i)
             {
-                if (!targets[i]) continue;
-                if (hide) savedVisible[i]=targets[i]->getVisible();
-                targets[i]->setVisible(hide ? false : savedVisible[i]);
+                Widget* w=retired[i].get();
+                if (!w) continue;
+                if (hide) savedVisible[i]=w->getVisible();
+                w->setVisible(hide ? false : savedVisible[i]);
             }
+            if (!hide)
+                for (int j=0;j<4;++j)
+                    if (moved[j].get()) moved[j].get()->setCoord(oldRect[j]);
             hidden=hide;
         }
 
         void close()
         {
             if (root.get()) root.get()->setVisible(false);
-            if (toggle.get()) toggle.get()->setVisible(false);
+            if (toolbar.get()) toolbar.get()->setVisible(false);
+            if (detail.get()) detail.get()->setVisible(false);
             native(false);
-            active=dragging=false;
-            pending=-1;
+            active=false;
+            pan.end();
+            pending=pressed=clicked=listChoice=-1;
             rebuild=true;
             owner=NULL;
         }
@@ -156,8 +204,9 @@ namespace ResearchTree
             categories.push_back(Tr("All"));
             nodes.clear();
             entries.clear();
-            std::map<std::string,int> ids;
-            std::map<std::string,int> groups;
+            ids.clear();
+            textures.clear();
+            std::map<std::string,int> groupIds;
             for (uint32_t n=0;n<records.size();++n)
             {
                 GameData* d=records[n];
@@ -167,7 +216,7 @@ namespace ResearchTree
                 const auto removed=d->bdata.find("REMOVED");
                 if (removed!=d->bdata.end() && removed->second) continue;
                 if (!ids.insert(std::make_pair(d->stringID,0)).second) continue;
-                groups[groupName(d)]=0;
+                groupIds[groupName(d)]=0;
                 entries.push_back(Entry(d));
             }
             records.clear();
@@ -175,7 +224,7 @@ namespace ResearchTree
             nodes.resize(entries.size());
             for (int i=0;i<int(entries.size());++i) ids[entries[i].id]=i;
             category=0;
-            for (auto g=groups.begin();g!=groups.end();++g)
+            for (auto g=groupIds.begin();g!=groupIds.end();++g)
             {
                 g->second=int(categories.size());
                 categories.push_back(g->first);
@@ -185,10 +234,11 @@ namespace ResearchTree
             for (int i=0;i<int(nodes.size());++i)
             {
                 GameData* d=data(i);
+                nodes[i].level=nodes[i].category=0;
                 if (!d) continue;
                 const auto lv=d->idata.find("level");
                 nodes[i].level=lv!=d->idata.end() ? lv->second : 0;
-                nodes[i].category=groups[groupName(d)];
+                nodes[i].category=groupIds[groupName(d)];
                 const auto refs=d->getReferenceListIfExists("requirements");
                 if (!refs) continue;
                 for (size_t j=0;j<refs->size();++j)
@@ -199,11 +249,19 @@ namespace ResearchTree
                 }
             }
             if (g_debug) DebugLog("UITweaks: research tree, technologies = "+number(int(entries.size())));
-            for (size_t j=0;j<tiles.size();++j) tiles[j].index=-1;
+            for (size_t j=0;j<tiles.size();++j) tiles[j].displayed=tiles[j].index=-1;
             pressed=selected=focused=-1;
             pending=-1;
-            relation=0;
-            first=category<ResearchView::Strip(root.get()->getWidth()).page ? 0 : category;
+            first=category<ResearchView::Strip(pageWidth-584).page ? 0 : category;
+            listOffset=0;
+            detailIndex=jumpTarget=-1;
+            pinnedOffset=0;
+            detailDirty=true;
+            updating=true;
+            groups->removeAllItems();
+            for (size_t j=0;j<categories.size();++j) groups->addItem(categories[j]);
+            groups->setIndexSelected(category);
+            updating=false;
             lineage.assign(nodes.size(),0);
             rebuild=false;
             relayout=dirty=fit=true;
@@ -218,6 +276,23 @@ namespace ResearchTree
             columnLevels.assign(layout.cols,0);
             for (size_t i=0;i<nodes.size();++i)
                 if (layout.pos[i].col>=0) columnLevels[layout.pos[i].col]=nodes[i].level;
+            // A second view of the same filtered indices, grouped by the real
+            // tech level. A list header consumes a separate row.
+            linesByLevel.clear();
+            std::map<int,std::vector<int> > byTier;
+            for (int i=0;i<int(nodes.size());++i)
+                if (shown[i]) byTier[nodes[i].level].push_back(i);
+            contentHeight=0;
+            for (auto it=byTier.begin();it!=byTier.end();++it)
+            {
+                linesByLevel.push_back(ListLine(-1,it->first,contentHeight));
+                contentHeight+=28;
+                for (size_t j=0;j<it->second.size();++j)
+                {
+                    linesByLevel.push_back(ListLine(it->second[j],it->first,contentHeight));
+                    contentHeight+=listPitch();
+                }
+            }
             relayout=false;
             dirty=true;
         }
@@ -238,26 +313,47 @@ namespace ResearchTree
             return w;
         }
 
+        int listPitch() const { return icons ? 72 : 54; }
         void press(Widget* sender,int x,int y,MyGUI::MouseButton key)
         {
-            pressed=key==MyGUI::MouseButton::Left ? hit(sender) : -1;
-            dragging=key==MyGUI::MouseButton::Middle;
-            lastX=x;
-            lastY=y;
+            if (!active || key!=MyGUI::MouseButton::Left) return;
+            pressed=hit(sender);
+            if (pressed<0) clicked=-1;
+            pan.begin(x,y);
         }
-        void release(Widget*,int,int,MyGUI::MouseButton) { dragging=false; }
+        void release(Widget*,int x,int y,MyGUI::MouseButton key)
+        {
+            if (key==MyGUI::MouseButton::Left) { motion(x,y); pan.end(); }
+        }
+        void slide(int delta)
+        {
+            const int limit=std::max(0,contentHeight-canvas->getHeight());
+            listOffset=std::max(0,std::min(limit,listOffset+delta));
+            dirty=true;
+        }
+        void motion(int x,int y)
+        {
+            if (!pan.move(x,y)) return;
+            pressed=clicked=-1;
+            if (list) slide(-pan.dy);
+            else { camera.x+=pan.dx; camera.y+=pan.dy; dirty=true; }
+        }
         void drag(Widget*,int x,int y,MyGUI::MouseButton key)
         {
-            if (!dragging || key!=MyGUI::MouseButton::Middle) return;
-            camera.x+=x-lastX;
-            camera.y+=y-lastY;
-            lastX=x;
-            lastY=y;
-            dirty=true;
+            if (key==MyGUI::MouseButton::Left) motion(x,y);
+        }
+        void onScroll(MyGUI::ScrollBar*,size_t pos)
+        {
+            if (!updating && list && active) { listOffset=int(pos); dirty=true; }
+        }
+        void onGroup(MyGUI::ListBox*,size_t pos)
+        {
+            if (!updating && list && active && pos<categories.size()) listChoice=int(pos);
         }
         void wheel(Widget*,int delta)
         {
-            if (!delta || !root.get()) return;
+            if (!delta || !root.get() || !active) return;
+            if (list) { slide(delta>0 ? -listPitch() : listPitch()); return; }
             const auto mouse=MyGUI::InputManager::getInstance().getMousePosition();
             const auto origin=canvas->getAbsolutePosition();
             camera.zoomAt(camera.zoom*(delta>0 ? 1.15 : 1/1.15),mouse.left-origin.left,mouse.top-origin.top-24);
@@ -282,15 +378,20 @@ namespace ResearchTree
         {
             if (!active || !root.get()) return;
             for (int k=0;k<Card;++k)
-                if (controls[k]==w) { pending=k; return; }
+                if (controls[k]==w) { clicked=-1; pending=k; return; }
+            for (size_t j=0;j<usedRows;++j)
+                if (rows[j].link==w && rows[j].target>=0)
+                { jumpTarget=rows[j].target; pending=Jump; return; }
             int i=hit(w);
-            if (i>=0 && pressed==i) pending=Card+i;
+            clicked=i>=0 && pressed==i && pan.canClick() ? i : -1;
+            if (clicked>=0) pending=Card+clicked;
         }
         void doubleClick(Widget* w)
         {
             if (!active || !root.get()) return;
             const int i=hit(w);
-            if (i>=0 && i==pressed && i==selected) pending=Add;
+            if (i>=0 && i==pressed && i==clicked && i==selected && pan.canClick()) pending=Add;
+            clicked=-1;
         }
 
         Button* button(Widget* parent)
@@ -303,6 +404,11 @@ namespace ResearchTree
 
         void create(Widget* tab)
         {
+            WidgetRef* owned[]={&root,&toolbar,&detail};
+            for (int i=0;i<3;++i)
+                if (owned[i]->get()) MyGUI::Gui::getInstance().destroyWidget(owned[i]->get());
+            rows.clear();
+            usedRows=0;
             tiles.clear();
             tiers.clear();
             segments.clear();
@@ -317,9 +423,23 @@ namespace ResearchTree
             wires->setNeedMouseFocus(false);
             cards=canvas->createWidget<Widget>("PanelEmpty",IntCoord(0,24,1,1),MyGUI::Align::Default);
             bind(cards);
-            for (int k=1;k<Card;++k) controls[k]=button(panel);
-            for (int k=0;k<StateCount;++k) legend[k]=text(panel);
-            help=text(panel);
+            groups=panel->createWidget<MyGUI::ListBox>("Kenshi_ListBoxEmpty",IntCoord(0,0,180,200),MyGUI::Align::Default);
+            groups->eventListChangePosition+=MyGUI::newDelegate(this,&Tree::onGroup);
+            scrollbar=panel->createWidget<MyGUI::ScrollBar>("Kenshi_ScrollBarV",IntCoord(0,0,24,200),MyGUI::Align::Default);
+            scrollbar->eventScrollChangePosition+=MyGUI::newDelegate(this,&Tree::onScroll);
+            for (int k=0;k<StateCount;++k) { legend[k]=text(panel); swatch[k]=bar(panel); }
+            toolbar.set(tab->createWidget<Widget>("PanelEmpty",IntCoord(0,0,1,1),MyGUI::Align::Default));
+            toolbar.get()->setVisible(false);
+            caption=text(toolbar.get());
+            detail.set(tab->createWidget<Widget>("PanelEmpty",IntCoord(0,0,1,1),MyGUI::Align::Default));
+            detail.get()->setVisible(false);
+            scroll=detail.get()->createWidget<MyGUI::ScrollView>("Kenshi_ScrollView",IntCoord(0,0,260,150),MyGUI::Align::Default);
+            scroll->setVisibleHScroll(false);
+            scroll->setCanvasAlign(MyGUI::Align::Left|MyGUI::Align::Top);
+            measure=text(detail.get());
+            measure->setVisible(false);
+            for (int k=0;k<Card;++k)
+                controls[k]=k==Jump ? NULL : button(k==Add ? detail.get() : toolbar.get());
             rebuild=true;
         }
         void place(int k,int x,int y,int w,int h,const std::string& caption,bool lit=false)
@@ -327,94 +447,95 @@ namespace ResearchTree
             Button* b=controls[k];
             b->setCoord(x,y,w,h);
             b->setCaption(caption);
+            b->setStateSelected(lit);
             b->setTextAlign(MyGUI::Align::Center);
             b->setTextColour(lit ? Colour(1.f,.82f,.40f) : Colour(.82f,.81f,.77f));
             b->setVisible(true);
         }
 
-        int parentIndex() const
-        {
-            if (selected<0 || nodes[selected].parents.empty()) return -1;
-            return nodes[selected].parents[relation];
-        }
-
         void strip(int w,int h)
         {
-            const ResearchView::Strip rail(w);
+            const int r=pageWidth-584;
+            const ResearchView::Strip rail(r);
             first=std::max(0,std::min(first,int(categories.size())-rail.page));
-            place(Back,0,0,rail.arrow,28,"<");
-            place(Forward,w-rail.arrow,0,rail.arrow,28,">");
-            for (int k=0;k<12;++k)
+            for (int k=Back;k<=Actual;++k) controls[k]->setVisible(!list);
+            caption->setVisible(list);
+            if (list)
             {
-                if (k<rail.page && first+k<int(categories.size()))
-                    place(Categories+k,rail.arrow+k*rail.slot,0,rail.slot,28,categories[first+k],category==first+k);
-                else controls[Categories+k]->setVisible(false);
-            }
-            place(Minus,0,29,30,27,"-");
-            place(Fit,30,29,105,27,Tr("Fit"));
-            place(Plus,135,29,30,27,"+");
-            place(Actual,165,29,58,27,number(int(camera.zoom*100+.5))+"%");
-            const int size=(w-223)/3;
-            place(Icons,223,29,size,27,Tr("Icons"),icons);
-            place(Levels,223+size,29,size,27,Tr("Levels"),levels);
-            place(Add,223+2*size,29,w-223-2*size,27,Tr("Queue"));
-
-            const int p=parentIndex();
-            const int footer=h-49;
-            help->setVisible(p<0);
-            if (p<0)
-            {
-                help->setCoord(0,footer,w,26);
-                if (focused<0) help->setCaption(Tr("Middle drag to pan, wheel to zoom, double-click to queue"));
-            }
-            if (p>=0)
-            {
-                place(Previous,0,footer,32,26,"<");
-                place(Next,w-32,footer,32,26,">");
-                place(Jump,32,footer,w-64,26,std::string(Tr("Prerequisite"))+" "+
-                      number(relation+1)+"/"+number(int(nodes[selected].parents.size()))+" - "+entries[p].name);
+                caption->setCoord(0,0,r+234,34);
+                caption->setCaption(categories[category]);
             }
             else
             {
-                controls[Previous]->setVisible(false);
-                controls[Next]->setVisible(false);
-                controls[Jump]->setVisible(false);
+                place(Back,0,0,rail.arrow,34,"<");
+                place(Forward,r-rail.arrow,0,rail.arrow,34,">");
+                place(Minus,r,0,32,34,"-");
+                place(Fit,r+32,0,108,34,Tr("Fit"));
+                place(Plus,r+140,0,32,34,"+");
+                place(Actual,r+172,0,62,34,number(int(camera.zoom*100+.5))+"%");
             }
+            for (int k=0;k<12;++k)
+            {
+                if (!list && k<rail.page && first+k<int(categories.size()))
+                    place(Categories+k,rail.arrow+k*rail.slot,0,rail.slot,34,categories[first+k],category==first+k);
+                else controls[Categories+k]->setVisible(false);
+            }
+            if (list) controls[Levels]->setVisible(false);
+            else place(Levels,r+234,0,82,34,Tr("Levels"),levels);
+            place(Icons,r+316,0,108,34,Tr("Thumbnails"),icons);
+            place(TreeMode,r+424,0,80,34,Tr("Tree"),!list);
+            place(ListMode,r+504,0,80,34,Tr("List"),list);
             for (int k=0;k<StateCount;++k)
             {
-                static const int split[]={0,18,37,54,84,100};
-                legend[k]->setCoord(w*split[k]/100,h-23,w*(split[k+1]-split[k])/100,23);
+                static const int split[]={0,19,41,60,82,100};
+                const int x=w*split[k]/100;
+                swatch[k]->setCoord(x+4,h-17,9,9);
+                swatch[k]->setColour(colour(State(k)));
+                legend[k]->setCoord(x+15,h-26,w*split[k+1]/100-x-15,26);
                 legend[k]->setCaption(stateText(State(k)));
                 legend[k]->setTextColour(colour(State(k)));
             }
         }
 
+        void choose(int next)
+        {
+            if (next<0 || next>=int(categories.size())) return;
+            category=next;
+            selected=clicked=-1;
+            pinnedOffset=listOffset=0;
+            updating=true;
+            groups->setIndexSelected(category);
+            updating=false;
+            const ResearchView::Strip rail(pageWidth-584);
+            if (category<first || category>=first+rail.page) first=category;
+            fit=relayout=dirty=detailDirty=true;
+        }
+
         void action(ManagementScreen* screen,Research* tech)
         {
-            int k=pending;
+            const int k=pending;
             pending=-1;
+            if (listChoice>=0) { choose(listChoice); listChoice=-1; }
             if (k<0) return;
             dirty=true;
             const int w=canvas->getWidth(), h=canvas->getHeight()-24;
             if (k>=Card)
             {
-                if (k-Card<int(nodes.size())) { selected=k-Card; relation=0; }
+                if (k-Card<int(nodes.size()))
+                {
+                    if (selected!=k-Card) pinnedOffset=0;
+                    selected=k-Card;
+                    detailDirty=true;
+                }
             }
-            else if (k>=Categories)
-            {
-                const int next=first+k-Categories;
-                if (next>=int(categories.size())) return;
-                category=next;
-                selected=-1;
-                fit=relayout=true;
-            }
+            else if (k>=Categories) choose(first+k-Categories);
             else switch (k)
             {
-            case Mode:
-                list=!list;
-                dragging=false;
-                focused=-1;
-                lineage.assign(nodes.size(),0);
+            case TreeMode: case ListMode:
+                list=k==ListMode;
+                pan.end();
+                if (list) groups->beginToItemSelected();
+                jumpTarget=selected;
                 break;
             case Back: --first; break;
             case Forward: ++first; break;
@@ -422,41 +543,32 @@ namespace ResearchTree
                 camera.zoomAt(k==Actual ? 1. : camera.zoom*(k==Plus ? 1.15 : 1/1.15),w/2,h/2);
                 break;
             case Fit: fit=true; break;
-            case Icons: icons=!icons; fit=true; break;
-            case Levels: levels=!levels; break;
-            case Previous: case Next:
-                if (parentIndex()>=0)
-                {
-                    const int count=int(nodes[selected].parents.size());
-                    relation=(relation+count+(k==Next ? 1 : -1))%count;
-                }
+            case Icons:
+                icons=!icons;
+                fit=relayout=detailDirty=true;
+                jumpTarget=selected;
                 break;
+            case Levels: levels=!levels; break;
             case Jump:
-                if (parentIndex()>=0)
+                if (jumpTarget>=0 && jumpTarget<int(nodes.size()))
                 {
-                    selected=parentIndex();
-                    relation=0;
-                    if (category && category!=nodes[selected].category)
-                    {
-                        category=first=nodes[selected].category;
-                        arrange();
-                    }
-                    const auto pos=layout.pos[selected];
-                    camera.x=w*.5-(pos.col*Camera::pitchX(icons)+(Camera::pitchX(icons)-48)*.5)*camera.zoom;
-                    camera.y=h*.5-(pos.row*Camera::pitchY(icons)+(Camera::pitchY(icons)-10)*.5)*camera.zoom;
-                    focused=-1;
+                    if (category && category!=nodes[jumpTarget].category) choose(nodes[jumpTarget].category);
+                    selected=jumpTarget;
+                    pinnedOffset=0;
+                    detailDirty=true;
                 }
                 break;
             case Add:
                 if (selected>=0)
                 {
                     GameData* d=data(selected);
-                    if (!d || tech->isFinished(d) || tech->isInQueue(d) || tech->needsATechBench(d)>0) break;
+                    if (!d || state(tech,d)!=Ready) break;
                     // Identical sender contract to the native list. The game validates
                     // prerequisites, pays and updates its queue; no direct queue writes.
                     controls[Add]->setUserString("id",entries[selected].id);
                     screen->addButtonPress(controls[Add],0,0,MyGUI::MouseButton::Left);
-                    entries[selected].checked=false;
+                    for (size_t j=0;j<entries.size();++j) entries[j].checked=false;
+                    detailDirty=true;
                     focused=-1;
                 }
                 break;
@@ -490,39 +602,76 @@ namespace ResearchTree
             tiles.push_back(a);
         }
 
-        std::string unlock(GameData* d)
+        void summarize(int i)
         {
-            static const char* const fields[]={"enable item","enable armour","enable backpack","enable weapon type",
-                "enable robotics","enable crossbow","enable buildings","improve buildings"};
-            for (size_t j=0;j<_countof(fields);++j)
+            Entry& e=entries[i];
+            if (e.summarized) return;
+            e.summarized=true;
+            GameData* d=data(i);
+            if (!d) return;
+            int n=0;
+            for (size_t j=0;j<_countof(unlockKeys);++j)
             {
-                const auto refs=d->getReferenceListIfExists(fields[j]);
-                if (!refs || refs->empty()) continue;
-                GameData* item=ou->gamedata.getData((*refs)[0].sid);
-                if (!item) continue;
-                const auto file=item->filesdata.find("icon");
-                if (file!=item->filesdata.end() && !file->second.empty())
+                const auto refs=d->getReferenceListIfExists(unlockKeys[j]);
+                if (!refs) continue;
+                for (size_t k=0;k<refs->size();++k)
                 {
-                    const std::string base=file->second.substr(file->second.find_last_of("/\\")+1);
-                    if (!base.empty() && ResourceKnown(base)) return base;
-                }
-                if (item->type==BUILDING)
-                {
-                    if (!au || !au->render || !au->render->renderToTextureIconMachine) continue;
-                    const std::string& id=item->stringID;
-                    if (id.empty() || id.size()>=220 || id.find_first_of("\\/:*?\"<>|")!=std::string::npos ||
-                        id.find('\0')!=std::string::npos) continue;
-                    std::string texture;
-                    au->render->renderToTextureIconMachine->renderBuilding(item,texture,iVector2(128,128),-90.f,30.f);
-                    return texture;
-                }
-                else
-                {
-                    const std::string icon=ItemIconTexture(item);
-                    if (!icon.empty()) return icon;
+                    if ((*refs)[k].values.value[0]==INT_MAX) continue;
+                    if (!n)
+                    {
+                        GameData* item=ou->gamedata.getData((*refs)[k].sid);
+                        if (!item) continue;
+                        e.summary=item->name;
+                        e.previewId=item->stringID;
+                    }
+                    ++n;
                 }
             }
+            if (n>1) e.summary+=" +"+number(n-1);
+        }
+
+        std::map<std::string,std::string> textures;
+        std::string previewTexture(GameData* item)
+        {
+            const auto file=item->filesdata.find("icon");
+            if (file!=item->filesdata.end() && !file->second.empty())
+            {
+                const std::string base=file->second.substr(file->second.find_last_of("/\\")+1);
+                if (!base.empty() && ResourceKnown(base)) return base;
+            }
+            if (item->type==BUILDING)
+            {
+                if (!au || !au->render || !au->render->renderToTextureIconMachine) return "";
+                const std::string& id=item->stringID;
+                if (id.empty() || id.size()>=220 || id.find_first_of("\\/:*?\"<>|")!=std::string::npos ||
+                    id.find('\0')!=std::string::npos) return "";
+                std::string texture;
+                au->render->renderToTextureIconMachine->renderBuilding(item,texture,iVector2(128,128),-90.f,30.f);
+                return texture;
+            }
+            else
+            {
+                const std::string icon=ItemIconTexture(item);
+                if (!icon.empty()) return icon;
+            }
             return "";
+        }
+
+        std::string lookupTexture(const std::string& id)
+        {
+            if (id.empty()) return "";
+            const auto it=textures.find(id);
+            if (it!=textures.end()) return it->second;
+            std::string texture;
+            try
+            {
+                GameData* item=ou->gamedata.getData(id);
+                if (item) texture=previewTexture(item);
+                if (!texture.empty() && TextureSize(texture).width<=0) texture.clear();
+            }
+            catch (...) { ErrorLog("UITweaks: could not draw research preview for "+id); }
+            textures[id]=texture;
+            return texture;
         }
 
         State status(int i,Research* tech,DWORD now)
@@ -542,60 +691,70 @@ namespace ResearchTree
             return e.cached;
         }
 
+#include "ResearchDetails.h"
+
         void updateStates(Research* tech)
         {
             const DWORD now=GetTickCount();
-            State chosen=selected<0 ? Blocked : status(selected,tech,now);
-            controls[Add]->setEnabled(chosen==Ready || chosen==Missing);
             for (size_t j=0;j<tiles.size() && tiles[j].index>=0;++j)
             {
                 Tile& a=tiles[j];
                 const int i=a.index;
                 State s=status(i,tech,now);
+                const Entry& e=entries[i];
+                const int flags=(list ? 1 : 0)|(levels ? 2 : 0)|(a.status->getVisible() ? 4 : 0)|
+                    (i==selected || i==focused ? 8 : 0);
+                if (a.displayed==i && a.flags==flags && a.lastState==s && a.lastStatus==e.status) continue;
+                a.displayed=i;
+                a.flags=flags;
+                a.lastState=s;
+                a.lastStatus=e.status;
+                const std::string prefix=levels && !list ? number(nodes[i].level)+" | " : "";
+                const MyGUI::UString name(prefix+e.name);
+                if (a.name->getCaption()!=name) a.name->setCaption(name);
+                a.name->setTextColour(i==selected || i==focused ? Colour(1,.86f,.55f) : colour(s));
                 if (a.status->getVisible())
                 {
                     a.status->setTextColour(colour(s));
-                    const MyGUI::UString label(levels ? number(nodes[i].level)+" | "+entries[i].status : entries[i].status);
+                    const MyGUI::UString label(e.summary.empty() || (s==Queued && !list) ? e.status :
+                        list ? e.status+"  |  "+e.summary : e.summary);
                     if (a.status->getCaption()!=label) a.status->setCaption(label);
                 }
-                else
-                {
-                    a.name->setTextColour(colour(s));
-                    if (levels) a.name->setCaption(number(nodes[i].level)+" | "+entries[i].name);
-                }
-            }
-            if (focused>=0 && help->getVisible())
-            {
-                status(focused,tech,now);
-                help->setCaption(entries[focused].name+" - "+entries[focused].status);
             }
             refresh=now;
         }
 
-        // Resolve only one visible unlock at a time. Newly exposed pages
-        // never cause an entire category of native renders in a single frame.
         void loadPreview()
         {
-            if (!icons || !iconWork || dragging || DWORD(GetTickCount()-lastIcon)<100) return;
+            if (!icons || pan.down || DWORD(GetTickCount()-lastIcon)<100) return;
+            const int top=-scroll->getViewOffset().top;
+            if (detailWork || top!=imageTop)
+            {
+                imageTop=top;
+                for (size_t j=0;j<usedRows;++j)
+                {
+                    DetailRow& r=rows[j];
+                    if (r.attempted || r.icon.empty() || r.image->getTop()+28<top ||
+                        r.image->getTop()>=top+scroll->getHeight()) continue;
+                    r.attempted=true;
+                    lastIcon=GetTickCount();
+                    const std::string texture=lookupTexture(r.icon);
+                    if (!texture.empty()) { r.image->setImageTexture(texture); r.image->setVisible(true); }
+                    detailWork=true;
+                    return;
+                }
+                detailWork=false;
+            }
+            if (!iconWork) return;
             for (size_t j=0;j<tiles.size() && tiles[j].index>=0;++j)
             {
                 Tile& a=tiles[j];
                 Entry& e=entries[a.index];
-                if (e.iconChecked) continue;
+                if (e.iconChecked || e.previewId.empty()) continue;
                 e.iconChecked=true;
                 lastIcon=GetTickCount();
-                try
-                {
-                    GameData* d=data(a.index);
-                    if (d) e.texture=unlock(d);
-                    if (!e.texture.empty() && TextureSize(e.texture).width<=0) e.texture.clear();
-                    if (!e.texture.empty()) showPreview(a,e);
-                }
-                catch (...)
-                {
-                    e.texture.clear();
-                    ErrorLog("UITweaks: could not draw research preview for "+e.id);
-                }
+                e.texture=lookupTexture(e.previewId);
+                if (!e.texture.empty()) showPreview(a,e);
                 return;
             }
             iconWork=false;
@@ -605,7 +764,7 @@ namespace ResearchTree
         {
             const int bw=a.box->getWidth(), bh=a.box->getHeight();
             int inset=10;
-            const bool preview=icons && !e.texture.empty();
+            const bool preview=icons && !e.texture.empty() && bw>bh+72;
             a.image->setVisible(preview);
             if (preview)
             {
@@ -617,26 +776,110 @@ namespace ResearchTree
                 }
                 inset+=bh-6;
             }
-            const bool compact=bh<40;
+            const bool compact=bh<46;
             a.name->setCoord(inset,1,bw-inset-4,compact ? bh-2 : bh/2);
             a.status->setCoord(inset,bh/2,bw-inset-4,bh/2-2);
             a.status->setVisible(!compact);
         }
 
+        void drawTile(size_t& used,int i,int x,int y,int bw,int bh)
+        {
+            if (used==tiles.size()) addTile();
+            Tile& a=tiles[used++];
+            a.index=i;
+            a.box->setCoord(x,y,bw,bh);
+            a.box->setVisible(true);
+            a.line->setCoord(3,3,i==focused ? 5 : 3,bh-6);
+            a.line->setColour(i==focused || i==selected ? Colour(1,.83f,.40f) :
+                lineage[i]<0 ? Colour(.83f,.56f,.2f) : lineage[i]>0 ? Colour(.31f,.68f,.84f) : Colour(.33f,.32f,.30f));
+            summarize(i);
+            Entry& e=entries[i];
+            if (icons && !e.iconChecked) iconWork=true;
+            showPreview(a,e);
+        }
+
         void paint(Research* tech)
         {
             const int w=root.get()->getWidth(), h=root.get()->getHeight();
-            const int width=w, height=h-108;
-            canvas->setCoord(0,57,width,height);
+            const int left=list ? std::max(142,w*24/100) : 0;
+            const int width=w-left-(list ? 26 : 0), height=h-27;
+            canvas->setCoord(left,0,width,height);
+            wires->setVisible(!list);
             wires->setCoord(0,0,width,height);
-            cards->setCoord(0,24,width,height-24);
-            if (fit) camera.fit(layout.cols,layout.rows,width,height-24,icons);
-            fit=false;
-            camera.clamp(layout.cols,layout.rows,width,height-24,icons);
+            cards->setCoord(0,list ? 0 : 24,width,list ? height : height-24);
+            groups->setVisible(list);
+            scrollbar->setVisible(list);
+            if (!list && fit)
+            {
+                camera.fit(layout.cols,layout.rows,width,height-24,icons);
+                fit=false;
+            }
+            if (jumpTarget>=0 && jumpTarget<int(nodes.size()))
+            {
+                if (list)
+                {
+                    for (size_t j=0;j<linesByLevel.size();++j)
+                        if (linesByLevel[j].index==jumpTarget) listOffset=linesByLevel[j].top-height/2+listPitch()/2;
+                }
+                else
+                {
+                    const auto pos=layout.pos[jumpTarget];
+                    camera.x=width*.5-(pos.col*Camera::pitchX(icons)+(Camera::pitchX(icons)-48)*.5)*camera.zoom;
+                    camera.y=(height-24)*.5-(pos.row*Camera::pitchY(icons)+(Camera::pitchY(icons)-10)*.5)*camera.zoom;
+                }
+                jumpTarget=-1;
+            }
+            if (!list) camera.clamp(layout.cols,layout.rows,width,height-24,icons);
             strip(w,h);
+            size_t labels=0, lines=0, used=0;
+            if (list)
+            {
+                groups->setCoord(0,0,left-6,height);
+                scrollbar->setCoord(w-24,0,24,height);
+                const int limit=std::max(0,contentHeight-height);
+                listOffset=std::max(0,std::min(limit,listOffset));
+                updating=true;
+                scrollbar->setScrollRange(limit+1);
+                scrollbar->setScrollPosition(listOffset);
+                scrollbar->setScrollPage(listPitch());
+                scrollbar->setScrollWheelPage(listPitch());
+                scrollbar->setScrollViewPage(height);
+                scrollbar->setTrackSize(std::max(18,(height-52)*height/std::max(height,contentHeight)));
+                scrollbar->setVisible(limit>0);
+                updating=false;
+                for (size_t j=0;j<linesByLevel.size();++j)
+                {
+                    const ListLine& item=linesByLevel[j];
+                    const int y=item.top-listOffset;
+                    if (y>=height) break;
+                    if (y+listPitch()<=0) continue;
+                    if (item.index>=0) drawTile(used,item.index,2,y,width-4,listPitch()-4);
+                    else
+                    {
+                        if (labels==tiers.size()) tiers.push_back(text(canvas));
+                        TextBox* t=tiers[labels++];
+                        t->setCoord(2,y,width-4,26);
+                        t->setCaption(std::string(Tr("Tier"))+" "+number(item.level));
+                        t->setTextColour(Colour(.89f,.75f,.49f));
+                        t->setVisible(true);
+                    }
+                }
+            }
+            else
+            {
+                graph(width,height,labels,lines,used);
+            }
+            for (;used<tiles.size();++used) { tiles[used].index=-1; tiles[used].box->setVisible(false); }
+            for (;lines<segments.size();++lines) segments[lines]->setVisible(false);
+            for (;labels<tiers.size();++labels) tiers[labels]->setVisible(false);
+            dirty=false;
+            updateStates(tech);
+        }
+
+        void graph(int width,int height,size_t& labels,size_t& lines,size_t& used)
+        {
             const double z=camera.zoom, dx=Camera::pitchX(icons)*z, dy=Camera::pitchY(icons)*z;
             const int bw=int(dx-48*z), bh=int(dy-10*z);
-            size_t labels=0, lines=0, used=0;
             for (int col=0;col<layout.cols;++col)
             {
                 const int x=int(camera.x+col*dx);
@@ -668,27 +911,12 @@ namespace ResearchTree
                     edge(lines,left,top,corner,top,c);
                     edge(lines,corner,top,corner,mid,c);
                     edge(lines,corner,mid,x,mid,c);
+                    if (x>=0 && x<width && mid>=24 && mid<height)
+                        for (int a=1;a<=3;++a) edge(lines,x-2*a,mid-a,x-2*a,mid+a,c);
                 }
                 if (x>=width || x+bw<=0 || y>=height || y+bh<=24 || used>=512) continue;
-                if (used==tiles.size()) addTile();
-                Tile& a=tiles[used++];
-                a.index=i;
-                a.box->setCoord(x,y-24,bw,bh);
-                a.box->setVisible(true);
-                a.line->setCoord(3,3,i==focused ? 5 : 3,bh-6);
-                a.line->setColour(i==focused || i==selected ? Colour(1,.83f,.40f) :
-                    lineage[i]<0 ? Colour(.83f,.56f,.2f) : lineage[i]>0 ? Colour(.31f,.68f,.84f) : Colour(.33f,.32f,.30f));
-                Entry& e=entries[i];
-                if (icons && !e.iconChecked) iconWork=true;
-                showPreview(a,e);
-                a.name->setCaption(e.name);
-                a.name->setTextColour(i==focused || i==selected ? Colour(1,.86f,.55f) : Colour(.87f,.86f,.82f));
+                drawTile(used,i,x,y-24,bw,bh);
             }
-            for (;used<tiles.size();++used) { tiles[used].index=-1; tiles[used].box->setVisible(false); }
-            for (;lines<segments.size();++lines) segments[lines]->setVisible(false);
-            for (;labels<tiers.size();++labels) tiers[labels]->setVisible(false);
-            dirty=false;
-            updateStates(tech);
         }
         // Avoid BaseLayout::assignWidget creating fake controls on a custom skin.
         static Widget* child(Widget* parent,const std::string& suffix)
@@ -701,6 +929,57 @@ namespace ResearchTree
                     return w;
             }
             return NULL;
+        }
+
+        static Widget* nested(Widget* tab,const char* name)
+        {
+            for (size_t i=0;i<tab->getChildCount();++i)
+            {
+                Widget* w=child(tab->getChildAt(i),name);
+                if (w) return w;
+            }
+            return NULL;
+        }
+
+        bool attach(Widget* tab)
+        {
+            Widget* bp=nested(tab,"BlueprintsAvailablePanel");
+            Widget* description=nested(tab,"ResearchDescriptionPanel1");
+            Widget* queue=nested(tab,"ResearchQueueList");
+            Widget* message=nested(tab,"ResearchBenchMessage");
+            if (!bp || !description || !queue || !message || message->getParent()!=queue->getParent()) return false;
+            retired[0].set(child(tab,"ResearchTypeList"));
+            retired[1].set(child(tab,"lbResearchTypes"));
+            retired[2].set(child(tab,"lbResearchBlueprints"));
+            retired[3].set(child(tab,"lbResearchDescription"));
+            retired[4].set(bp->getParent());
+            retired[5].set(description->getParent());
+            moved[0].set(queue->getParent());
+            moved[1].set(queue);
+            moved[2].set(message);
+            moved[3].set(child(tab,"lbResearchQueue"));
+            for (int j=0;j<6;++j) if (!retired[j].get()) return false;
+            for (int j=0;j<4;++j) if (!moved[j].get()) return false;
+            if (!root.get() || !toolbar.get() || !detail.get() || root.get()->getParent()!=tab) create(tab);
+            return true;
+        }
+
+        void resize(int w,int h)
+        {
+            const ResearchView::Page page(w,h);
+            const int right=8+page.left+page.gap, top=8+page.header, side=page.side;
+            pageWidth=w; pageHeight=h;
+            root.get()->setCoord(8,top,page.left,page.body);
+            toolbar.get()->setCoord(8,8,w,34);
+            moved[3].get()->setCoord(right,top,side,26);
+            moved[0].get()->setCoord(right,top+26,side,page.queue-26);
+            moved[1].get()->setCoord(8,7,side-16,page.queue-40);
+            moved[2].get()->setCoord(12,10,side-24,page.queue-46);
+            detail.get()->setCoord(right,top+page.queue+page.gap,side,page.details);
+            scroll->setCoord(0,0,side,page.details-40);
+            detailWidth=side-52;
+            place(Add,0,page.details-36,side,36,Tr("Queue"));
+            fit=dirty=detailDirty=true;
         }
 
         void tick()
@@ -718,93 +997,62 @@ namespace ResearchTree
                 return;
             }
             Research* tech=ou->player->technology;
-            if (active && (owner!=tech || !root.get() || !types.get() || !blueprints.get() || !toggle.get())) close();
+            Widget* tab=screen->getTab(2);
+            if (!tab || !tab->getInheritedVisible() || tab->getWidth()<856 || tab->getHeight()<366)
+            {
+                if (active) close();
+                return;
+            }
+            if (active && (owner!=tech || !root.get() || !toolbar.get() || !detail.get() ||
+                root.get()->getParent()!=tab || !moved[0].get() || !moved[1].get() || !moved[2].get() ||
+                !moved[3].get() || !retired[0].get())) close();
             if (!active)
             {
-                Widget* tab=screen->getTab(2);
-                if (!tab || !tab->getInheritedVisible()) return;
-                Widget* type=child(tab,"ResearchTypeList");
-                Widget* bp=NULL;
-                for (size_t i=0;i<tab->getChildCount() && !bp;++i)
-                    bp=child(tab->getChildAt(i),"BlueprintsAvailablePanel");
-                if (!type || !bp || !bp->getParent())
+                if (!attach(tab))
                 {
                     failed=true;
                     ErrorLog("UITweaks: unsupported research layout, using native list");
                     return;
                 }
-                types.set(type);
-                blueprints.set(bp->getParent());
-                heading.set(child(tab,"lbResearchTypes"));
-                title.set(child(tab,"lbResearchBlueprints"));
-                if (!root.get()) create(tab);
-                if (!toggle.get()) toggle.set(button(tab));
-                controls[Mode]=toggle.get()->castType<Button>();
-                controls[Mode]->setVisible(false);
                 owner=tech;
                 active=true;
-                dirty=true;
+                native(true);
+                resize(tab->getWidth()-16,tab->getHeight()-16);
             }
-            const auto bp=blueprints.get()->getCoord(), group=types.get()->getCoord();
-            const int w=bp.left+bp.width-group.left, h=bp.height;
-            if (w<480 || h<180 || bp.top<20)
-            {
-                if (root.get()->getVisible()) root.get()->setVisible(false);
-                if (toggle.get()->getVisible()) toggle.get()->setVisible(false);
-                native(false);
-                pending=pressed=-1;
-                return;
-            }
-            const bool modeChanged=pending==Mode;
-            if (modeChanged) action(screen,tech);
-            if (controls[Mode]->getWidth()!=group.width || !toggle.get()->getVisible() ||
-                controls[Mode]->getTop()+controls[Mode]->getHeight()!=bp.top || modeChanged)
-            {
-                const int bh=std::min(30,bp.top);
-                place(Mode,group.left,bp.top-bh,group.width,bh,list ? Tr("Tree") : Tr("List"));
-            }
-            if (list)
-            {
-                if (root.get()->getVisible()) root.get()->setVisible(false);
-                native(false);
-                dirty=false;
-                return;
-            }
-            const IntCoord rect(group.left,bp.top,w,h);
-            if (root.get()->getCoord()!=rect)
-            {
-                root.get()->setCoord(rect);
-                fit=dirty=true;
-            }
+            else if (pageWidth!=tab->getWidth()-16 || pageHeight!=tab->getHeight()-16)
+                resize(tab->getWidth()-16,tab->getHeight()-16);
             if (rebuild) snapshot();
             if (entries.empty()) { close(); failed=true; ErrorLog("UITweaks: no technologies found"); return; }
-            if (pending>=0) action(screen,tech);
+            if (pending>=0 || listChoice>=0) action(screen,tech);
             if (relayout) arrange();
-            if (!root.get()->getVisible()) root.get()->setVisible(true);
-            native(true);
+            if (!root.get()->getVisible())
+            {
+                root.get()->setVisible(true);
+                toolbar.get()->setVisible(true);
+                detail.get()->setVisible(true);
+            }
             auto input=MyGUI::InputManager::getInstancePtr();
             if (!input) return;
-            if (!input->isCaptureMouse()) dragging=false;
-            Widget* mouse=input->getMouseFocusWidget();
-            // The pool still represents the old layout until paint finishes.
-            int focus=dragging ? focused : (mouse && !dirty ? hit(mouse) : -1);
+            if (pan.down)
+            {
+                if (!input->isCaptureMouse() || !(GetAsyncKeyState(VK_LBUTTON)&0x8000)) pan.end();
+                else
+                {
+                    const auto mouse=input->getMousePosition();
+                    motion(mouse.left,mouse.top);
+                }
+            }
+            int focus=pan.down ? focused : (dirty ? -1 : hit(input->getMouseFocusWidget()));
             if (focus<0) focus=selected;
             if (focused!=focus)
             {
                 focused=focus;
                 lineage=ResearchGraph::relatives(nodes,focused);
-                if (focused>=0 && focused<int(entries.size()))
-                {
-                    controls[Jump]->setUserString("id",entries[focused].id);
-                    screen->mouseOverCallback(controls[Jump],0,0);
-                }
                 dirty=true;
             }
             if (dirty) paint(tech);
-            else if (DWORD(GetTickCount()-refresh)>=600)
-            {
-                updateStates(tech);
-            }
+            else if (DWORD(GetTickCount()-refresh)>=600) updateStates(tech);
+            details(tech,focused);
             loadPreview();
         }
     };

@@ -84,6 +84,8 @@
 #include <mygui/MyGUI_ProgressBar.h>
 #include <mygui/MyGUI_TextBox.h>
 #include <mygui/MyGUI_Button.h>
+#include <mygui/MyGUI_ListBox.h>
+#include <mygui/MyGUI_ScrollBar.h>
 #include <mygui/MyGUI_ScrollView.h>
 #include <mygui/MyGUI_InputManager.h>
 #include <mygui/MyGUI_ImageBox.h>
@@ -2198,14 +2200,14 @@ namespace
     }
 
     // Имя текстуры иконки вещи или пусто.
-    std::map<GameData*, std::string> g_itemIconCache;      // вещь -> иконка (и неудачи)
+    std::map<std::string, std::string> g_itemIconCache;      // вещь -> иконка (и неудачи)
 
     std::string ItemIconTexture(GameData* data)
     {
         if (data == NULL)
             return std::string();
-        std::map<GameData*, std::string>& cache = g_itemIconCache;
-        std::map<GameData*, std::string>::const_iterator known = cache.find(data);
+        std::map<std::string, std::string>& cache = g_itemIconCache;
+        std::map<std::string, std::string>::const_iterator known = cache.find(data->stringID);
         if (known != cache.end())
             return known->second;
 
@@ -2244,7 +2246,7 @@ namespace
         }
         if (g_debug)
             DebugLog(("UITweaks: craft icon for '" + data->name + "' = '" + texture + "'").c_str());
-        cache[data] = texture;
+        cache[data->stringID] = texture;
         return texture;
     }
 
@@ -2997,7 +2999,7 @@ namespace
         g_iconJobFinished = GetTickCount();
         std::vector<GameData*>().swap(g_iconJob);      // список больше не нужен
         // Забыть прежние неудачи: теперь иконки могут найтись.
-        for (std::map<GameData*, std::string>::iterator it = g_itemIconCache.begin(); it != g_itemIconCache.end();)
+        for (std::map<std::string, std::string>::iterator it = g_itemIconCache.begin(); it != g_itemIconCache.end();)
             if (it->second.empty())
                 g_itemIconCache.erase(it++);
             else
@@ -3771,7 +3773,7 @@ extern "C" __declspec(dllexport) void MCM_Describe(MCM_Api* api)
     api->section(api, Tr("General"));
     api->toggle(api, "Tweaks", "Enabled", Tr("Enabled"), Tr("Interface fixes that layouts cannot do. Each one can be turned off below."), 1, MCM_RESTART);
     api->section(api, Tr("Research and crafting queues"));
-    api->toggle(api, "Tweaks", "ResearchTree", Tr("Research tree"), Tr("Browse technologies by tier and category. Drag with the middle mouse button, zoom with the wheel, click for details or double-click to queue. Switch back with List."), 1, 0);
+    api->toggle(api, "Tweaks", "ResearchTree", Tr("Research tree"), Tr("Drag with the left mouse button to pan, scroll to zoom, click to inspect or double-click to queue. Tree and List share the queue and a scrollable details panel."), 1, 0);
     api->integer(api, "Tweaks", "QueueRowHeight", Tr("Row height, px"), Tr("Row height in the research and crafting queues. The game gives about 16 and Russian text does not fit. 0 - the game's height."), 30, 0, 80, MCM_RESTART);
     api->integer(api, "Tweaks", "QueueBarInset", Tr("Bar inset, px"), Tr("Gap between the progress fill and the row frame. The plugin draws its own fill across the whole frame. 0 - the bar is left to the game."), 5, 0, 16, 0);
     api->section(api, Tr("Squads tab"));

@@ -1,38 +1,42 @@
 UI Tweaks — доработки интерфейса, которых не сделать разметкой
 Дерево исследований / Research tree
 
-На вкладке «Изучение» выберите категорию или «Все». Стрелки по краям
-прокручивают категории. Вверху слева «Список» возвращает стандартный вид,
-«Дерево» открывает схему. Переключатель «Дерево исследований» в MCM
-отключает эту функцию целиком. В INI это ResearchTree=1 в разделе [Tweaks].
+Вкладка «Изучение» открывается с деревом на всю рабочую область. «Дерево»
+и «Список» переключают вид с сохранением категории и выбранной технологии.
+В списке категории слева, технологии сгруппированы по уровню. В дереве
+категории вверху, стрелки открывают остальные. «Все» показывает все ветки.
 
-- Перетаскивайте дерево средней кнопкой мыши. Колесо меняет масштаб
-  относительно курсора, кнопка с процентом возвращает 100%, «Вписать»
-  подбирает масштаб в пределах 45-100%. Большие ветки можно прокручивать.
-- Наведите мышь для просмотра связей и описания. ЛКМ закрепляет выбор.
-  Внизу видны требования и результаты. Если требуется другое исследование,
-  выберите его стрелками на строке «Требуется» и нажмите на название.
-- Двойной щелчок или «В очередь» передаёт запрос игре. Для перестановки
-  и отмены используйте обычную очередь справа. Цвета поясняет легенда.
-- «Иконки» показывает миниатюру доступного результата, «Уровни» добавляет
-  уровень в карточку. В компактном виде статус передаётся цветом названия.
-  Технологии, доступные только по чертежам, в дерево не входят.
+- Удерживайте ЛКМ на фоне или карточке, чтобы двигать дерево. Колесо
+  меняет масштаб у курсора. «Вписать» центрирует схему и подбирает масштаб
+  от 45 до 100%. Кнопка с процентом возвращает 100%.
+- «Уровни» показывает уровень на самих карточках дерева. «Миниатюры»
+  переключает картинки результатов. Цвета поясняет легенда внизу.
+- Наведите мышь для просмотра связей и сведений о технологии. Щёлкните
+  ЛКМ, чтобы закрепить выбор. Под очередью справа прокручиваются стоимость,
+  требования, результаты и описание. Нажмите на требуемую технологию
+  для перехода к ней, в том числе в другой категории.
+- Двойной щелчок или «В очередь» запрашивает доступное исследование.
+  Для отмены и перестановки используйте очередь справа вверху.
+- Технологии, доступные только по чертежам, исключены. Для возврата
+  штатной вкладки отключите «Дерево исследований» в MCM. Настройка
+  по умолчанию в разделе [Tweaks] файла INI - ResearchTree=1.
 
-In Research, select a category or All. Use the side arrows for more
-categories. List restores the original interface and Tree returns to the
-graph. Turn Research tree off in MCM to disable the feature entirely.
-The default is ResearchTree=1 under [Tweaks].
+Research opens with a full-tab tree. Tree and List keep the category and
+selected technology when switching views. List groups technologies by
+tier and puts categories on the left. In Tree, use the arrows to browse
+categories along the top. All shows every branch.
 
-- Middle-drag to pan and use the wheel to zoom around the pointer. Click
-  the percentage for 100% or Fit for a scale between 45% and 100%.
-- Hover for connections and details. Click to keep a selection. Requirements
-  and unlocks appear below. Cycle through prerequisites with the arrows
-  and click the name to jump to the corresponding technology.
-- Double-click or press Queue to request research. The game checks costs
-  and requirements. Reorder and cancel in the usual queue on the right.
-- Icons shows a preview when available. Levels adds the tier to each card.
-  In compact mode the name colour indicates status. Blueprint-only
-  technologies are excluded.
+- Left-drag the background or a card to pan. Scroll to zoom at the cursor.
+  Fit centres the tree at 45-100%. Click the percentage to reset to 100%.
+- Levels shows the tier on tree cards. Thumbnails toggles preview images.
+  The legend at the bottom explains the five status colours.
+- Hover to preview connections and details. Click to pin the selection.
+  Scroll through costs, requirements, unlocks and the description below
+  the queue. Click a prerequisite to find it, even in another category.
+- Double-click or press Queue to request an available technology. Reorder
+  and cancel in the usual queue at the top right.
+- Blueprint-only technologies are excluded. Turn Research tree off in MCM
+  to restore the original tab. The INI default is ResearchTree=1 in [Tweaks].
 
 Prepared release 13 / Подготовленный выпуск 13 (2026-11-02)
 

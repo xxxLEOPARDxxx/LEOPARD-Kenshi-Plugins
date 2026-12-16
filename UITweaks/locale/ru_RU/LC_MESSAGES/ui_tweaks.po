@@ -199,23 +199,23 @@ msgstr "Пропускать повторное смещение имён и о�
 msgid "Research tree"
 msgstr "Дерево исследований"
 
-msgid "Browse technologies by tier and category. Drag with the middle mouse button, zoom with the wheel, click for details or double-click to queue. Switch back with List."
-msgstr "Показывает исследования по уровням и категориям. СКМ - перемещение, колесо - масштаб, ЛКМ - описание, двойной щелчок - в очередь. Кнопка «Список» возвращает обычный вид."
+msgid "Drag with the left mouse button to pan, scroll to zoom, click to inspect or double-click to queue. Tree and List share the queue and a scrollable details panel."
+msgstr "Перетаскивайте дерево ЛКМ, меняйте масштаб колесом. Щелчок открывает карточку, двойной щелчок добавляет в очередь. У дерева и списка общая очередь и прокручиваемая карточка."
 
 msgid "Available"
 msgstr "Доступно"
 
 msgid "Completed"
-msgstr "Изучено"
+msgstr "Завершено"
 
 msgid "Queued"
 msgstr "В очереди"
 
-msgid "Missing materials"
-msgstr "Нет материалов"
+msgid "Unavailable"
+msgstr "Недоступно"
 
 msgid "Locked"
-msgstr "Закрыто"
+msgstr "Заперто"
 
 msgid "Other"
 msgstr "Прочее"
@@ -226,23 +226,11 @@ msgstr "Все"
 msgid "Fit"
 msgstr "Вписать"
 
-msgid "Icons"
-msgstr "Иконки"
-
 msgid "Levels"
 msgstr "Уровни"
 
-msgid "Queue"
-msgstr "В очередь"
-
-msgid "Middle drag to pan, wheel to zoom, double-click to queue"
-msgstr "СКМ - сдвиг, колесо - масштаб, двойной щелчок - в очередь"
-
-msgid "Prerequisite"
-msgstr "Требуется"
-
-msgid "Tier"
-msgstr "Уровень"
+msgid "Thumbnails"
+msgstr "Миниатюры"
 
 msgid "Tree"
 msgstr "Дерево"
@@ -250,5 +238,56 @@ msgstr "Дерево"
 msgid "List"
 msgstr "Список"
 
+msgid "Tier"
+msgstr "Уровень"
+
 msgid "Core"
 msgstr "Основные"
+
+msgid "Queue"
+msgstr "В очередь"
+
+msgid "Select a technology to see its requirements and unlocks."
+msgstr "Выберите технологию, чтобы увидеть требования и результаты."
+
+msgid "Cost (paid)"
+msgstr "Стоимость (оплачено)"
+
+msgid "Cost"
+msgstr "Стоимость"
+
+msgid "Requirements"
+msgstr "Требования"
+
+msgid "Research bench required"
+msgstr "Нужен научный стенд ур."
+
+msgid "Unlocks"
+msgstr "Открывает"
+
+msgid "New building"
+msgstr "Новая постройка"
+
+msgid "New item"
+msgstr "Новый предмет"
+
+msgid "New armour"
+msgstr "Новая броня"
+
+msgid "New backpack"
+msgstr "Новый рюкзак"
+
+msgid "Weapon type"
+msgstr "Тип оружия"
+
+msgid "Weapon model"
+msgstr "Модель оружия"
+
+msgid "Crossbow"
+msgstr "Арбалет"
+
+msgid "Robotics"
+msgstr "Робототехника"
+
+msgid "Building upgrade"
+msgstr "Улучшение постройки"

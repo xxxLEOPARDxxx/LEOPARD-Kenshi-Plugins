@@ -199,20 +199,20 @@ msgstr "跳过未变化的名称位置和普通界面控件的重复相对尺寸
 msgid "Research tree"
 msgstr "科技树"
 
-msgid "Browse technologies by tier and category. Drag with the middle mouse button, zoom with the wheel, click for details or double-click to queue. Switch back with List."
-msgstr "按等级和类别查看科技。按住鼠标中键拖动，滚轮缩放，单击查看详情，双击加入队列。点击列表恢复原始视图。"
+msgid "Drag with the left mouse button to pan, scroll to zoom, click to inspect or double-click to queue. Tree and List share the queue and a scrollable details panel."
+msgstr "按住鼠标左键拖动科技树，滚轮缩放，单击查看详情，双击加入队列。科技树和列表共用研究队列与可滚动的详情面板。"
 
 msgid "Available"
 msgstr "可研究"
 
 msgid "Completed"
-msgstr "已研究"
+msgstr "已完成"
 
 msgid "Queued"
 msgstr "已排队"
 
-msgid "Missing materials"
-msgstr "缺少材料"
+msgid "Unavailable"
+msgstr "暂不可用"
 
 msgid "Locked"
 msgstr "未解锁"
@@ -226,23 +226,11 @@ msgstr "全部"
 msgid "Fit"
 msgstr "适应窗口"
 
-msgid "Icons"
-msgstr "图标"
-
 msgid "Levels"
 msgstr "等级"
 
-msgid "Queue"
-msgstr "加入队列"
-
-msgid "Middle drag to pan, wheel to zoom, double-click to queue"
-msgstr "按住中键拖动，滚轮缩放，双击加入队列"
-
-msgid "Prerequisite"
-msgstr "前置科技"
-
-msgid "Tier"
-msgstr "等级"
+msgid "Thumbnails"
+msgstr "缩略图"
 
 msgid "Tree"
 msgstr "科技树"
@@ -250,5 +238,56 @@ msgstr "科技树"
 msgid "List"
 msgstr "列表"
 
+msgid "Tier"
+msgstr "等级"
+
 msgid "Core"
 msgstr "核心"
+
+msgid "Queue"
+msgstr "加入队列"
+
+msgid "Select a technology to see its requirements and unlocks."
+msgstr "选择科技以查看研究条件和解锁内容。"
+
+msgid "Cost (paid)"
+msgstr "费用（已支付）"
+
+msgid "Cost"
+msgstr "费用"
+
+msgid "Requirements"
+msgstr "研究条件"
+
+msgid "Research bench required"
+msgstr "所需研究台等级"
+
+msgid "Unlocks"
+msgstr "解锁内容"
+
+msgid "New building"
+msgstr "新建筑"
+
+msgid "New item"
+msgstr "新物品"
+
+msgid "New armour"
+msgstr "新护甲"
+
+msgid "New backpack"
+msgstr "新背包"
+
+msgid "Weapon type"
+msgstr "武器类型"
+
+msgid "Weapon model"
+msgstr "武器型号"
+
+msgid "Crossbow"
+msgstr "弩"
+
+msgid "Robotics"
+msgstr "机器人技术"
+
+msgid "Building upgrade"
+msgstr "建筑升级"
