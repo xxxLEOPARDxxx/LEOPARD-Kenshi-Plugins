@@ -43,6 +43,9 @@ int main(int argc,char** argv)
         for(size_t j=1;j<visible.size();++j)
             assert(!Order(slots,col,reverse!=0)(visible[j],visible[j-1]));
     }
+    Layout reference(2560,1440,120,false),high(2560,1440,160,false);
+    assert(reference.h==1200&&high.h==1360&&high.row==46);
+    assert(high.col(5)-high.col(4)>=88);
     assert(!Layout(800,600,120,false).usable());
     assert(Layout(1280,720,120,true).usable());
     Folders original,loaded;

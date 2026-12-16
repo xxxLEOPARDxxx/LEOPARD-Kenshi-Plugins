@@ -55,12 +55,17 @@ UI Tweaks 17 / В разработке / In development
 Новое меню сохранения и загрузки заменяет опцию снимков. Поиск, сортировка,
 фильтр автосохранений, виртуальные папки и карточка справа. Прежние снимки
 и настройки сохраняются. Повторное открытие того же окна больше не создаёт
-дублирующиеся обработчики выбора строки. См. раздел 11.
+дублирующиеся обработчики выбора строки. Выбранная строка выделена даже
+после ухода курсора. Удалить выбранный сейв можно клавишей Del. Исправлено
+наложение текста в окнах папок. Быстрые сохранения получили настраиваемый
+лимит слотов. См. раздел 11.
 
 New save and load menu replaces Save screenshots. Search, sort, filter
 autosaves, group saves in virtual folders and see details on the right.
 Existing screenshots and settings are kept. Reopening the same dialog no
-longer registers duplicate selection handlers. See SAVE PREVIEWS below.
+longer registers duplicate selection handlers. Persistent row highlight,
+Delete shortcut, readable folder dialogs and adjustable quicksave rotation.
+See SAVE PREVIEWS below.
 
 Prepared release 13 / Подготовленный выпуск 13 (2026-11-02)
 
@@ -281,6 +286,14 @@ VERSION 10 CHANGES (30 OCTOBER 2026)
    не меняются. Перезапись слота сохраняет его привязку.
    Снимки игры с интерфейсом создаются при ручном, быстром и автоматическом
    сохранении без меню паузы и сохранения. Старые сейвы без снимка работают.
+   Клавиша Del после щелчка по строке и красная кнопка «Удалить» открывают
+   обычный запрос подтверждения. В полях ввода Del редактирует текст.
+   «Слоты быстрых сохранений» (QuickSaveSlots, 1-50, по умолчанию 10)
+   работает отдельно от оформления меню. При 1 действуют штатные F5 и F9.
+   При 2-50 кнопка быстрого сохранения заполняет quicksave1, quicksave2 и
+   следующие номера. При заполнении перезаписывается самый старый из них.
+   Занятые вручную номера пропускаются. Быстрая загрузка выбирает последний
+   быстрый сейв. Уменьшение лимита не удаляет уже созданные сейвы.
    Высота окна (100-160%, исходно 120%) применяется при следующем открытии.
    На маленьком экране или с несовместимой разметкой остаётся штатный список.
 
@@ -339,6 +352,16 @@ SAVE PREVIEWS / ТЕХНИЧЕСКИЙ СПРАВОЧНИК
   is separate from the saves. Moving rows never relocates save files.
   Visible rows are reused. Only a background reader inspects quick.save for
   optional table data. Missing metadata does not prevent native selection.
+  Delete on a focused row and the red Delete button request the same
+  native confirmation. Delete in a text field only edits its contents.
+  QuickSaveSlots=10 (1-50) is independent of the menu option. Use 1 for
+  native quicksave and quickload. Otherwise quicksave1, quicksave2 etc.
+  rotate oldest first. Manual names are skipped. Quickload includes the
+  latest numbered save even after shrinking the pool. Extra files remain.
+  UITweaks-quicksaves.bin in the active save root indexes successfully
+  completed slots by number, size, last-write time and sequence. Back it up
+  with saves to retain ownership. Losing it keeps numbered saves available
+  for manual load, but the plugin will treat those names as occupied.
   SaveDialogHeightPercent=120 (100-160) applies on next open. At 120 the
   new dialog uses about 5/6 of screen height. Small screens or unsupported
   layouts keep the native list and separate preview. With SavePreviews off,

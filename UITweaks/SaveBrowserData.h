@@ -17,12 +17,12 @@ namespace SaveBrowserData
         Layout(int screenW,int screenH,int setting,bool save)
         {
             w=(std::min)(screenW-28,(std::max)(970,screenW*5/6));
-            h=(std::min)(screenH-28,(std::max)(600,screenH*setting/144));
+            h=(std::min)(screenH-28,(std::max)(600,screenH*(setting+180)/360));
             side=(std::max)(266,w*24/100);
             left=w-side-48;
             top=124;
             body=h-top-(save ? 68 : 20);
-            row=(std::min)(49,(std::max)(32,h/25));
+            row=(std::min)(46,(std::max)(34,h/27));
             count=body/row;
             actions=h-214;
             preview=(std::min)((side-16)*9/16,actions-266);

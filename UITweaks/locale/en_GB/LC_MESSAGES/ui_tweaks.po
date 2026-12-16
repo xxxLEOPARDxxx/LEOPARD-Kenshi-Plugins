@@ -378,3 +378,15 @@ msgstr "Date"
 
 msgid "Day"
 msgstr "Day"
+
+msgid "Quicksave slots"
+msgstr "Quicksave slots"
+
+msgid "1 keeps the original quicksave. With 2-50 slots, quicksave1, quicksave2 and so on are used. The oldest managed slot is reused first. Quickload opens the newest quicksave. Lowering the limit keeps the extra files."
+msgstr "1 keeps the original quicksave. With 2-50 slots, quicksave1, quicksave2 and so on are used. The oldest managed slot is reused first. Quickload opens the newest quicksave. Lowering the limit keeps the extra files."
+
+msgid "No safe quicksave slot. Save manually."
+msgstr "No safe quicksave slot. Save manually."
+
+msgid "Quicksave index unavailable. Load the new save from the menu."
+msgstr "Quicksave index unavailable. Load the new save from the menu."

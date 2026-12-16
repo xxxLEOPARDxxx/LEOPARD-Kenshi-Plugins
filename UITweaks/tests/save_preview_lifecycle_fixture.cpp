@@ -21,6 +21,12 @@ bool (*originalSave)(SaveFileSystem*,const std::string&)=NativeSave;
 void (*originalSync)(SaveFileSystem*)=NativeSync;
 void (*originalLoad)(SaveFileSystem*,const std::string&)=NativeLoad;
 void (*originalNew)(SaveFileSystem*)=NativeNew;
+namespace QuickSlots
+{
+    struct Ticket{int n;bool accepted;void reset(){n=0;accepted=false;}}ticket;
+    void bind(const std::string&,bool){}
+    void finish(const std::string&,bool){}
+}
 // EXTRACT_LIFECYCLE
 static unsigned checks=0;
 #define CHECK(x) do{++checks;if(!(x)){std::printf("FAIL line %u: %s\n",__LINE__,#x);return 1;}}while(0)

@@ -303,6 +303,7 @@ namespace
         fputs("TraderMoneyCentre=1\n", f);
         fputs("RandomName=1\n", f);
         fputs("SkipSameMoves=1\n", f);
+        fputs("QuickSaveSlots=10\n", f);
         fputs("SavePreviews=1\n", f);
         fputs("SaveDialogHeightPercent=120\n", f);
         fputs("Debug=0\n", f);
@@ -366,6 +367,8 @@ namespace
         g_debug =
             GetPrivateProfileIntA("Tweaks", "Debug", 0, ini.c_str()) != 0;
         KLocLog::SetEnabled(g_debug);
+        UITSavePreviews::QuickSlots::count=g_enabled?QuickSlotData::limit(
+            (int)GetPrivateProfileIntA("Tweaks","QuickSaveSlots",10,ini.c_str())):1;
         UITSavePreviews::Configure(g_enabled && g_savePreviews, g_debug, g_saveDialogHeightPercent);
 
         if (g_barInset < 0)
@@ -3804,6 +3807,7 @@ extern "C" __declspec(dllexport) void MCM_Describe(MCM_Api* api)
     api->toggle(api, "Tweaks", "SkipSameMoves", Tr("Skip unchanged UI geometry"), Tr("Skip unchanged name positions and repeated relative sizes of plain interface widgets. Real pixel size changes, derived controls and explicit refreshes still work."), 1, 0);
     api->section(api, Tr("Saved games"));
     api->integer(api, "Tweaks", "SaveDialogHeightPercent", Tr("Save/load window height, %"), Tr("Adjust the dialog height the next time it opens. The new menu fills about five sixths of the screen at 120%. With the native menu, 100% restores the original height."), 120, 100, 160, 0);
+    api->integer(api, "Tweaks", "QuickSaveSlots", Tr("Quicksave slots"), Tr("1 keeps the original quicksave. With 2-50 slots, quicksave1, quicksave2 and so on are used. The oldest managed slot is reused first. Quickload opens the newest quicksave. Lowering the limit keeps the extra files."), 10, 1, 50, 0);
     api->toggle(api, "Tweaks", "SavePreviews", Tr("New save and load menu"), Tr("Search and sort saves, organize them in virtual folders and see details and a screenshot on the right. Includes HUD screenshots for manual saves, quicksaves and autosaves. Folders leave save files in place."), 1, 0);
     api->section(api, Tr("Diagnostics"));
     api->toggle(api, "Tweaks", "Debug", Tr("Detailed log"), Tr("Lists every description panel created and its flags in RE_Kenshi_log.txt - useful if the scroll bar did not appear."), 0, 0);

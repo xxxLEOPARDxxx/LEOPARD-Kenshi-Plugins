@@ -11,6 +11,7 @@
 #include <OgrePixelBox.h>
 #include <OgreHardwarePixelBuffer.h>
 #include "SavePreviewCodec.h"
+#include "QuickSlotData.h"
 #include "SavePreviewGpu.h"
 #include "SavePreviewAlpha.h"
 #include <stddef.h>
@@ -125,6 +126,7 @@ namespace UITSavePreviews
         std::string result=SavePreviewCodec::Utf8(std::wstring(path,n));while(!result.empty()&&(result[result.size()-1]=='/'||result[result.size()-1]=='\\'))result.resize(result.size()-1);
         return result;
     }
+    #include "QuickSlots.h"
     static void Cancel()
     {
         pending.Reset();std::vector<unsigned char>().swap(thumbnail);world=NULL;renderer=NULL;
@@ -440,6 +442,7 @@ namespace UITSavePreviews
         const bool wanted=enabled&&OnMain();
         if(wanted)Cancel(); // A refused/new save must never complete an older pending ticket.
         const bool accepted=originalSave(self,path);
+        if(QuickSlots::ticket.n&&OnMain())QuickSlots::bind(path,accepted);
         if(!wanted||!accepted)return accepted;
         try
         {
@@ -454,7 +457,10 @@ namespace UITSavePreviews
     {
         const bool completed=OnMain()&&pending.active&&self->state==SaveFileSystem::COMPLETE;
         const bool success=completed&&self->failedToCopyError.empty();
+        const bool quick=QuickSlots::ticket.accepted&&OnMain()&&self->state==SaveFileSystem::COMPLETE;
+        const bool quickOK=quick&&self->failedToCopyError.empty();
         originalSync(self);
+        if(quick)QuickSlots::finish(self->currentSave,quickOK);
         try
         {
             if(completed)
@@ -466,8 +472,8 @@ namespace UITSavePreviews
         }
         catch(...){Cancel();ErrorLog("UITweaks: cannot finalize save preview");}
     }
-    static void Load(SaveFileSystem* self,const std::string& path){Cancel();Hide();originalLoad(self,path);}
-    static void New(SaveFileSystem* self){Cancel();Hide();originalNew(self);}
+    static void Load(SaveFileSystem* self,const std::string& path){QuickSlots::ticket.reset();Cancel();Hide();originalLoad(self,path);}
+    static void New(SaveFileSystem* self){QuickSlots::ticket.reset();Cancel();Hide();originalNew(self);}
     static void ActivateSelection()
     {
         if(!enabled||!root.get()||!saveList.get()||!root.get()->getVisible()||!root.get()->getInheritedVisible())return;
@@ -595,6 +601,7 @@ namespace UITSavePreviews
             KenshiLib::AddHook(KenshiLib::GetRealAddress(&SaveManager::showLoad),Show,&originalShow)==KenshiLib::SUCCESS&&
             KenshiLib::AddHook(KenshiLib::GetRealAddress(&SaveManager::showSave),ShowSave,&originalShowSave)==KenshiLib::SUCCESS&&
             KenshiLib::AddHook(KenshiLib::GetRealAddress(&LoadSaveWindow::updateInfo),Info,&originalInfo)==KenshiLib::SUCCESS;
+        if(installed)QuickSlots::install();
         if(!installed){enabled=false;ErrorLog("UITweaks: save preview hooks unavailable; previews disabled");}
     }
 }

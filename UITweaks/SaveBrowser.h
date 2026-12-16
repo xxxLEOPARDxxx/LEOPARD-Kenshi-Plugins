@@ -9,6 +9,7 @@ namespace UITSavePreviews
     {
         using namespace SaveBrowserData;
         using MyGUI::Widget;
+        using MyGUI::Colour;
         using MyGUI::Button;
         using MyGUI::TextBox;
         using MyGUI::IntCoord;
@@ -19,6 +20,7 @@ namespace UITSavePreviews
         struct Row
         {
             Button *button,*mark;
+            Widget *border,*fill;
             TextBox* cells[7];
             int index;
             Row():button(NULL),mark(NULL),index(-1){}
@@ -69,7 +71,8 @@ namespace UITSavePreviews
             std::string group;
             int column,offset,selected;
             Action overlay,action;
-            TextBox* heading[7];
+            TextBox* heading[7],*deleteCaption;
+            Widget *arrows[7][5],*body;
             Button *head[7],*all,*hide,*browse,*create,*move,*remove,*importGame,*apply,*back;
             TextBox *count,*placeholder,*name,*kind,*info[7],*value[7],*notice,*hint;
             Widget* picker;
@@ -87,6 +90,39 @@ namespace UITSavePreviews
                 t->setTextAlign((right?MyGUI::Align::Right:MyGUI::Align::Left)|MyGUI::Align::VCenter);
                 t->setCaption(s);
                 return t;
+            }
+            Widget* surface(Widget* parent,int x,int y,int w,int h,const Colour& colour)
+            {
+                Widget* b=parent->createWidget<Widget>("WhiteSkin",IntCoord(x,y,w,h),MyGUI::Align::Default);
+                b->setNeedMouseFocus(false);b->setColour(colour);return b;
+            }
+            void paint(Row& row,bool hover)
+            {
+                const bool on=row.index>=0&&row.index==selected;
+                row.border->setColour(on?Colour(.79f,.67f,.46f):hover?Colour(.46f,.40f,.32f):Colour(.15f,.14f,.13f));
+                row.fill->setColour(on?Colour(.26f,.20f,.145f):hover?Colour(.175f,.155f,.135f):Colour(.078f,.074f,.07f));
+                const Colour ink=on?Colour(1,.93f,.77f):hover?Colour(.95f,.89f,.78f):Colour(.79f,.76f,.69f);
+                for(int k=0;k<7;++k)row.cells[k]->setTextColour(ink);
+            }
+            void hoverRow(Widget* w,bool hover)
+            {
+                if(!active||locking||!window.get())return;
+                for(size_t j=0;j<rows.size();++j)if(rows[j].button==w){paint(rows[j],hover);return;}
+            }
+            void enter(Widget* w,Widget*){hoverRow(w,true);}
+            void leave(Widget* w,Widget*){hoverRow(w,false);}
+            void key(Widget* w,MyGUI::KeyCode code,MyGUI::Char)
+            {
+                // Only an explicitly focused row owns Delete. Never poll global
+                // keys or intercept editing in the search, save or folder field.
+                if(code!=MyGUI::KeyCode::Delete||!active||locking||overlay!=None||action!=None||
+                   !window.get()||!window.get()->getInheritedVisible()||selected<0||
+                   MyGUI::InputManager::getInstance().getKeyFocusWidget()!=w)return;
+                // Sorting can move a save to a different pooled button.
+                // Keep the action on the highlighted, still visible slot.
+                if(!remove->getEnabled())return;
+                for(size_t j=0;j<rows.size();++j)
+                    if(rows[j].index==selected){action=Remove;return;}
             }
             void wheel(Widget*,int delta)
             {
@@ -172,7 +208,11 @@ namespace UITSavePreviews
                             if(!marked.erase(r.index))marked.insert(r.index);
                             redraw=true;return;
                         }
-                        if(r.button==w){select(r.index);return;}
+                        if(r.button==w)
+                        {
+                            MyGUI::InputManager::getInstance().setKeyFocusWidget(w);
+                            select(r.index);return;
+                        }
                     }
                 }
             }
@@ -323,34 +363,51 @@ namespace UITSavePreviews
                 }
                 left.set(p->createWidget<Widget>("PanelEmpty",IntCoord(16,0,w,layout.top+layout.body),MyGUI::Align::Default));
                 Widget* table=left.get();
-                search=edit(table,w*2/3,12,w-w*2/3);
+                const Colour dark(.067f,.063f,.059f),edge(.215f,.193f,.165f);
+                surface(table,0,85,w,layout.top+layout.body-85,edge);
+                surface(table,1,86,w-2,layout.top+layout.body-87,dark);
+                search=edit(table,w*2/3,12,w-w*2/3-6);
                 label(table,w/2,12,w/6-6,34,Tr("Search"),true);
                 search->eventEditTextChange+=MyGUI::newDelegate(this,&View::changed);
                 create=button(table,0,51,(std::min)(210,w/3),32,Tr("+ New folder"));
                 const int start=create->getWidth()+6;
-                browse=button(table,start,51,w*2/3-start,32,"");
-                count=label(table,w*2/3,51,w-w*2/3,32,"",true);
+                browse=button(table,start,51,(std::min)(300,w*2/3-start),32,"");
+                count=label(table,w*2/3,51,w-w*2/3-28,32,"",true);
                 all=button(table,1,89,28,28,"",true);
                 for(int k=0;k<7;++k)
                 {
                     const int width=layout.col(k+1)-layout.col(k);
                     head[k]=button(table,layout.col(k),87,width,32,"");
-                    heading[k]=label(head[k],4,0,width-8,32);
-                    heading[k]->setTextAlign(MyGUI::Align::Center);
+                    const bool numeric=k>=2&&k!=5;
+                    const int pad=w>=1000?14:7;
+                    heading[k]=label(head[k],numeric?14:pad,0,width-pad-14,32,"",numeric);
+                    for(int n=0;n<5;++n)
+                        arrows[k][n]=surface(head[k],0,0,1,1,Colour(.95f,.80f,.53f));
                 }
                 bar=table->createWidget<MyGUI::ScrollBar>("Kenshi_ScrollBarV",IntCoord(w-26,layout.top,26,layout.body),MyGUI::Align::Default);
                 bar->setScrollPage(1);bar->setScrollViewPage(layout.count);bar->setScrollWheelPage(3);
                 bar->eventScrollChangePosition+=MyGUI::newDelegate(this,&View::scroll);
                 table->eventMouseWheel+=MyGUI::newDelegate(this,&View::wheel);
+                body=table->createWidget<Widget>("PanelEmpty",IntCoord(0,layout.top,w-27,layout.body),MyGUI::Align::Default);
+                body->eventMouseWheel+=MyGUI::newDelegate(this,&View::wheel);
                 rows.resize(layout.count);
                 for(int i=0;i<layout.count;++i)
                 {
-                    Row& row=rows[i];int top=layout.top+i*layout.row;
-                    row.mark=button(table,1,top+(layout.row-30)/2,28,28,"",true);
-                    row.button=button(table,32,top,w-60,layout.row-3,"");
+                    Row& row=rows[i];int top=i*layout.row;
+                    row.mark=button(body,1,top+(layout.row-30)/2,28,28,"",true);
+                    row.button=button(body,32,top,w-60,layout.row-3,"");
+                    row.button->setNeedKeyFocus(true);
+                    row.button->eventKeyButtonPressed+=MyGUI::newDelegate(this,&View::key);
+                    row.button->eventMouseSetFocus+=MyGUI::newDelegate(this,&View::enter);
+                    row.button->eventMouseLostFocus+=MyGUI::newDelegate(this,&View::leave);
+                    row.border=surface(row.button,0,0,w-60,layout.row-3,edge);
+                    row.fill=surface(row.button,1,1,w-62,layout.row-5,dark);
                     row.button->eventMouseButtonDoubleClick+=MyGUI::newDelegate(this,&View::acceptRow);
                     for(int k=0;k<7;++k)
-                        row.cells[k]=label(row.button,layout.col(k)-32+4,0,layout.col(k+1)-layout.col(k)-8,layout.row-3,"",k==2||k==3||k==4||k==6);
+                    {
+                        const int pad=w>=1000?14:7;
+                        row.cells[k]=label(row.button,layout.col(k)-32+pad,0,layout.col(k+1)-layout.col(k)-2*pad,layout.row-3,"",k>=2&&k!=5);
+                    }
                 }
                 tools.set(p->createWidget<Widget>("PanelEmpty",IntCoord(x,10,r,36),MyGUI::Align::Default));
                 hide=button(tools.get(),0,2,30,30,"",true);
@@ -358,6 +415,10 @@ namespace UITSavePreviews
                 closeButton=button(tools.get(),r-34,0,34,34,"X");
                 side.set(p->createWidget<Widget>("Kenshi_GenericTextBox",IntCoord(x,51,r,y-56),MyGUI::Align::Default));
                 Widget* card=side.get();
+                surface(card,0,0,r,y-56,edge);
+                surface(card,1,1,r-2,y-58,dark);
+                surface(card,6,6,r-12,layout.preview+4,edge);
+                surface(card,7,7,r-14,layout.preview+2,Colour(.04f,.04f,.04f));
                 placeholder=label(card,8,8,r-16,layout.preview,Tr("No screenshot"));
                 placeholder->setTextAlign(MyGUI::Align::Center);
                 inlineImage.set(card->createWidget<MyGUI::ImageBox>("ImageBox",IntCoord(8,8,r-16,layout.preview),MyGUI::Align::Default));
@@ -375,9 +436,12 @@ namespace UITSavePreviews
                 importGame=NULL;
                 if(!saving&&au&&au->titleScreen)importGame=button(lower.get(),0,0,r,35,Tr("Import game..."));
                 move=button(lower.get(),0,39,r/2-2,34,Tr("Move..."));
-                remove=button(lower.get(),r/2+2,39,r-r/2-2,34,Tr("Delete"));
+                remove=button(lower.get(),r/2+2,39,r-r/2-2,34,"");
+                deleteCaption=label(remove,0,0,remove->getWidth(),34,Tr("Delete"));
+                deleteCaption->setTextAlign(MyGUI::Align::Center);
                 const int pw=(std::min)(480,w-24);
-                picker=table->createWidget<Widget>("Kenshi_FloatingPanelSkin",IntCoord((w-pw)/2,layout.top,pw,300),MyGUI::Align::Default);
+                picker=table->createWidget<Widget>(MyGUI::WidgetStyle::Overlapped,"Kenshi_FloatingPanelSkin",
+                    IntCoord((w-pw)/2,layout.top+(layout.body-300)/2,pw,300),MyGUI::Align::Default);
                 hint=label(picker,16,10,pw-32,32);
                 choices=picker->createWidget<MyGUI::ListBox>("Kenshi_ListBoxEmpty",IntCoord(16,48,pw-32,156),MyGUI::Align::Default);
                 folder=edit(picker,16,52,pw-32);
@@ -391,7 +455,9 @@ namespace UITSavePreviews
             void showPicker(Action mode)
             {
                 if(overlay==None)priorEnabled=native(Accept)->getEnabled();
-                overlay=mode;picker->setVisible(mode!=None);
+                // MyGUI batches font and skin draws separately. Never let
+                // table text share the picker area, even on flat UI skins.
+                overlay=mode;body->setVisible(mode==None);picker->setVisible(mode!=None);
                 if(save)native(Edit)->setEnabled(mode==None&&original[Edit].allowed);
                 native(Accept)->setEnabled(mode==None&&priorEnabled);
                 search->setEnabled(mode==None);bar->setEnabled(mode==None);
@@ -402,6 +468,7 @@ namespace UITSavePreviews
                 choices->addItem(mode==Move?Tr("No folder"):Tr("All saves"));
                 for(auto it=folders.names.begin();it!=folders.names.end();++it)choices->addItem(*it);
                 choices->setIndexSelected(0);
+                if(mode==NewFolder)MyGUI::InputManager::getInstance().setKeyFocusWidget(folder);
             }
             void applyPicker()
             {
@@ -466,7 +533,19 @@ namespace UITSavePreviews
                 count->setCaption(std::string(Tr("Saves"))+": "+number(total)+" / "+number(int(slots.size())));
                 browse->setCaption(group.empty()?std::string(Tr("All saves")):group);
                 const char* cols[]={Tr("Name"),Tr("Faction"),Tr("Money"),Tr("Squad"),Tr("Days"),Tr("Location"),Tr("Date")};
-                for(int k=0;k<7;++k)heading[k]->setCaption(std::string(cols[k])+(column!=k?"":descending?" v":" ^"));
+                for(int k=0;k<7;++k)
+                {
+                    heading[k]->setCaption(cols[k]);
+                    const bool right=k>=2&&k!=5;
+                    const int margin=layout.left>=1000?14:7;
+                    const int center=right?(std::max)(8,head[k]->getWidth()-margin-heading[k]->getTextSize().width-9):
+                        (std::min)(head[k]->getWidth()-8,margin+heading[k]->getTextSize().width+9);
+                    for(int n=0;n<5;++n)
+                    {
+                        arrows[k][n]->setVisible(k==column);
+                        if(k==column)arrows[k][n]->setCoord(center-n,14+(descending?4-n:n),2*n+1,1);
+                    }
+                }
                 bar->setVisible(limit>0);
                 if(limit>0)
                 {
@@ -481,7 +560,7 @@ namespace UITSavePreviews
                     row.button->setVisible(at<total);row.mark->setVisible(at<total);
                     if(at>=total)continue;
                     const Slot& s=slots[row.index];const Meta& d=s.info;
-                    row.button->setStateSelected(selected==row.index);
+                    paint(row,MyGUI::InputManager::getInstance().getMouseFocusWidget()==row.button);
                     row.mark->setStateSelected(marked.count(row.index)!=0);
                     row.cells[0]->setCaption(s.name);row.cells[1]->setCaption(d.faction);
                     row.cells[2]->setCaption(d.valid?money(d.cats):"");
@@ -493,6 +572,7 @@ namespace UITSavePreviews
                 const bool valid=selected>=0&&matches(m,selected)&&m->list->getIndexSelected()==size_t(selected);
                 const bool single=valid&&(marked.empty()||(marked.size()==1&&marked.count(selected)));
                 create->setEnabled(catalogOK);move->setEnabled(catalogOK&&(valid||!marked.empty()));
+                deleteCaption->setTextColour(single?Colour(1.f,.31f,.22f):Colour(.57f,.30f,.26f));
                 remove->setEnabled(single);if(importGame)importGame->setEnabled(single);
                 placeholder->setVisible(!valid||!texture);
                 inlineImage.get()->setVisible(valid&&texture);

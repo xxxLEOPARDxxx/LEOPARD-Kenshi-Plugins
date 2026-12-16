@@ -378,3 +378,15 @@ msgstr "Дата"
 
 msgid "Day"
 msgstr "День"
+
+msgid "Quicksave slots"
+msgstr "Слоты быстрых сохранений"
+
+msgid "1 keeps the original quicksave. With 2-50 slots, quicksave1, quicksave2 and so on are used. The oldest managed slot is reused first. Quickload opens the newest quicksave. Lowering the limit keeps the extra files."
+msgstr "1 - штатный quicksave. При 2-50 слотах используются quicksave1, quicksave2 и далее. После заполнения перезаписывается самый старый быстрый сейв. Быстрая загрузка открывает последний. Уменьшение лимита не удаляет файлы."
+
+msgid "No safe quicksave slot. Save manually."
+msgstr "Нет доступного слота для быстрого сохранения. Сохраните игру вручную."
+
+msgid "Quicksave index unavailable. Load the new save from the menu."
+msgstr "Не удалось обновить список быстрых сохранений. Загрузите новый сейв через меню."

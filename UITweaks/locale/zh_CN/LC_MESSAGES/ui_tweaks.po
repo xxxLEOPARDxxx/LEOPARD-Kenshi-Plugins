@@ -378,3 +378,15 @@ msgstr "日期"
 
 msgid "Day"
 msgstr "第几天"
+
+msgid "Quicksave slots"
+msgstr "快速存档槽位数"
+
+msgid "1 keeps the original quicksave. With 2-50 slots, quicksave1, quicksave2 and so on are used. The oldest managed slot is reused first. Quickload opens the newest quicksave. Lowering the limit keeps the extra files."
+msgstr "1 使用原版快速存档。设为 2-50 时依次使用 quicksave1、quicksave2 等槽位。槽位满后覆盖最早的快速存档。快速读档打开最新的存档。降低上限不会删除文件。"
+
+msgid "No safe quicksave slot. Save manually."
+msgstr "没有可用的快速存档槽位，请手动保存。"
+
+msgid "Quicksave index unavailable. Load the new save from the menu."
+msgstr "无法更新快速存档索引，请从菜单载入新存档。"

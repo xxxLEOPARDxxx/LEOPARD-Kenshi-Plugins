@@ -7,6 +7,8 @@ keys=['Saved games','New save and load menu','No preview available',
       "Adjust the dialog height the next time it opens. The new menu fills about five sixths of the screen at 120%. With the native menu, 100% restores the original height.",
       'Search and sort saves, organize them in virtual folders and see details and a screenshot on the right. Includes HUD screenshots for manual saves, quicksaves and autosaves. Folders leave save files in place.']
 browser=(mod/'SaveBrowser.h').read_text(encoding='utf-8')
+browser+=(mod/'QuickSlots.h').read_text(encoding='utf-8-sig')
+browser+=next(line for line in (mod/'UITweaks.cpp').read_text(encoding='utf-8').splitlines() if 'api->integer' in line and '"QuickSaveSlots"' in line)
 keys+=sorted(set(re.findall(r'Tr\("([^"]+)"\)',browser)))
 for language in ('en_GB','ru_RU','zh_CN'):
     with (mod/'locale'/language/'LC_MESSAGES/ui_tweaks.mo').open('rb') as f:catalog=gettext.GNUTranslations(f)
