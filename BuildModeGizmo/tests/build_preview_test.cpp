@@ -2,6 +2,15 @@
 #include "../BuildPreviewPolicy.h"
 using namespace BuildPreviewPolicy;
 int main() {
+    int all=0, changed=0, variant=0, cleared=0;
+    for (size_t i=0; i<10000; ++i)
+    {
+        all += refreshGroup(true,i,1,3);
+        changed += refreshGroup(false,i,1,3);
+        variant += refreshGroup(false,i,3,3);
+        cleared += refreshGroup(false,i,3,size_t(-1));
+    }
+    assert(all==10000 && changed==2 && variant==1 && cleared==1);
     Candidate best;
     assert(best.index == -1);
     best.consider(0, 5, true);

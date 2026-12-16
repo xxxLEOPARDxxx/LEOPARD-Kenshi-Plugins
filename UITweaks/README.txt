@@ -50,7 +50,23 @@ categories along the top. All shows every branch.
 - Blueprint-only technologies are excluded. Turn Research tree off in MCM
   to restore the original tab. The INI default is ResearchTree=1 in [Tweaks].
 
-UI Tweaks 17 / В разработке / In development
+UI Tweaks 17 / Подготовленный выпуск / Prepared release
+
+- Дерево и список исследований с общей очередью, масштабом, переходами
+  по требованиям и карточкой технологии. См. руководство выше.
+- Просмотр связей использует индекс текущего дерева. При движении камеры
+  скрываются только те элементы, которые покинули область просмотра.
+- Сведения о 128 последних слотах сохраняются в памяти до изменения
+  размера файла или времени записи. При ошибке чтения индекса F9
+  предлагает выбрать сейв вручную.
+
+- Research tree and list with a shared queue, zoom controls, clickable
+  prerequisites and a details panel. See the controls above.
+- Hover uses the current tree's dependency index. Panning only hides
+  elements that have just left the viewport.
+- Metadata for up to 128 saves is reused while file size and modification
+  time match. If the quicksave index is unreadable, F9 prompts you to
+  load from the menu.
 
 Новое меню сохранения и загрузки заменяет опцию снимков. Поиск, сортировка,
 фильтр автосохранений, виртуальные папки и карточка справа. Прежние снимки

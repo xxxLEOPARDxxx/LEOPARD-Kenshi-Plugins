@@ -80,7 +80,7 @@ namespace QuickSlotData
         count=limit(count);
         if(count==1)return 0;
         Catalog catalog;
-        if(!load(root,catalog))return 0;
+        if(!load(root,catalog))return -1; // Unreadable index, not an empty pool.
         int choice=0,managed=0;
         unsigned __int64 seq=0;
         Revision best={};

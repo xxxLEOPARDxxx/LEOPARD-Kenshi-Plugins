@@ -62,6 +62,7 @@ namespace UITSavePreviews
             bool save,active,hideAuto,descending,locking,redraw,refilter,catalogOK;
             unsigned generation;
             Reader* reader;
+            MetadataCache metadata; // accessed only by the reader, joined before shutdown
             size_t next;
             std::vector<Slot> slots;
             std::vector<size_t> visible;
@@ -249,6 +250,10 @@ namespace UITSavePreviews
                 if(reader)
                 {
                     InterlockedExchange(&reader->stop,1);
+                    typedef BOOL (WINAPI *CancelRead)(HANDLE);
+                    CancelRead cancelRead=reinterpret_cast<CancelRead>(
+                        GetProcAddress(GetModuleHandleW(L"kernel32.dll"),"CancelSynchronousIo"));
+                    if(cancelRead)cancelRead(reader->thread);
                     WaitForSingleObject(reader->thread,INFINITE);
                     CloseHandle(reader->thread);delete reader;reader=NULL;
                 }
@@ -286,7 +291,7 @@ namespace UITSavePreviews
                     }
                 }
                 if(!active||next>=slots.size())return;
-                std::auto_ptr<Reader> job(new Reader(generation));
+                std::auto_ptr<Reader> job(new Reader(generation,metadata));
                 while(next<slots.size()&&job->work.size()<32)
                 {
                     if(!slots[next].key.empty())job->work.push_back(Request(next,slots[next].key));

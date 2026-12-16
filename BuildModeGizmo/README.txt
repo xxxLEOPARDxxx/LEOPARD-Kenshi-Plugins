@@ -2,6 +2,23 @@ BuildModeGizmo — стрелочки на своей стройплощадке
 
 Требуется RE_Kenshi.
 
+Build Mode Gizmo 6 / Подготовленный выпуск / Prepared release
+
+- В обычном меню строительства появились миниатюры и список материалов
+  для выбранного варианта. Если значок недоступен, выводится название.
+- При переключении варианта повторно измеряются только изменившиеся
+  строки, если ширина списка и размер текста остались прежними.
+  Смена категории отменяет незавершённый щелчок по прежней строке.
+- В MCM отключите «Миниатюры построек и материалы» для возврата
+  штатного списка. Стрелки перемещения настраиваются отдельно.
+
+- The regular build menu now shows thumbnails and material requirements
+  for the selected variant. Missing icons fall back to material names.
+- Changing variants only remeasures affected rows at the same width and
+  font size. Switching categories cancels a pending click on an old row.
+- Turn off Building previews and materials in MCM to restore the native
+  list. Movement arrows have their own settings.
+
 
 ЧТО ДЕЛАЕТ
 

@@ -141,57 +141,69 @@ namespace ResearchGraph
         return result;
     }
 
-    inline std::vector<int> relatives(const std::vector<Node>& nodes, int selected)
+    // Build the reverse links once per snapshot. Reuse traversal storage on hover.
+    struct Relations
     {
-        std::vector<int> result(nodes.size(), 0);
-        if (!Detail::valid(selected, nodes.size())) return result;
-
-        // Pack child lists into one allocation rather than allocating per
-        // parent as the pointer moves from card to card.
-        std::vector<std::size_t> offset(nodes.size() + 1, 0);
-        for (std::size_t i = 0; i < nodes.size(); ++i)
+        std::vector<std::size_t> offset;
+        std::vector<int> children, pending, seen;
+        void build(const std::vector<Node>& nodes)
         {
-            const std::vector<int>& parents = nodes[i].parents;
-            for (std::size_t j = 0; j < parents.size(); ++j)
-                if (Detail::valid(parents[j], nodes.size()))
-                    ++offset[parents[j]];
-        }
-        for (std::size_t i = 1; i < offset.size(); ++i)
-            offset[i] += offset[i-1];
-        std::vector<int> children(offset.back());
-        for (std::size_t i = 0; i < nodes.size(); ++i)
-        {
-            const std::vector<int>& parents = nodes[i].parents;
-            for (std::size_t j = 0; j < parents.size(); ++j)
-                if (Detail::valid(parents[j], nodes.size()))
-                    children[--offset[parents[j]]] = static_cast<int>(i);
-        }
-
-        // Separate visits allow both walks to pass through cycles. If the
-        // same node is upstream and downstream, give prerequisites priority.
-        std::vector<int> pending;
-        pending.reserve(nodes.size());
-        std::vector<int> seen(nodes.size(), 0);
-        for (int direction = 1; direction >= -1; direction -= 2)
-        {
-            pending.push_back(selected);
-            seen[selected] = direction;
-            while (!pending.empty())
+            offset.assign(nodes.size()+1, 0);
+            for (std::size_t i = 0; i < nodes.size(); ++i)
             {
-                int i = pending.back();
-                pending.pop_back();
-                const std::vector<int>& links = direction > 0 ? children : nodes[i].parents;
-                std::size_t begin = direction > 0 ? offset[i] : 0;
-                std::size_t end = direction > 0 ? offset[i+1] : links.size();
-                for (std::size_t j = begin; j < end; ++j)
+                const std::vector<int>& parents = nodes[i].parents;
+                for (std::size_t j = 0; j < parents.size(); ++j)
+                    if (Detail::valid(parents[j], nodes.size()))
+                        ++offset[parents[j]];
+            }
+            for (std::size_t i = 1; i < offset.size(); ++i)
+                offset[i] += offset[i-1];
+            children.resize(offset.back());
+            for (std::size_t i = 0; i < nodes.size(); ++i)
+            {
+                const std::vector<int>& parents = nodes[i].parents;
+                for (std::size_t j = 0; j < parents.size(); ++j)
+                    if (Detail::valid(parents[j], nodes.size()))
+                        children[--offset[parents[j]]] = static_cast<int>(i);
+            }
+        }
+
+        void mark(const std::vector<Node>& nodes, int selected, std::vector<int>& result)
+        {
+            result.assign(nodes.size(), 0);
+            if (!Detail::valid(selected, nodes.size()) || offset.size()!=nodes.size()+1) return;
+            pending.clear();
+            pending.reserve(nodes.size());
+            seen.assign(nodes.size(), 0);
+            for (int direction = 1; direction >= -1; direction -= 2)
+            {
+                pending.push_back(selected);
+                seen[selected] = direction;
+                while (!pending.empty())
                 {
-                    int next = links[j];
-                    if (!Detail::valid(next, nodes.size()) || seen[next] == direction) continue;
-                    result[next] = seen[next] = direction;
-                    pending.push_back(next);
+                    int i = pending.back();
+                    pending.pop_back();
+                    const std::vector<int>& links = direction > 0 ? children : nodes[i].parents;
+                    std::size_t begin = direction > 0 ? offset[i] : 0;
+                    std::size_t end = direction > 0 ? offset[i+1] : links.size();
+                    for (std::size_t j = begin; j < end; ++j)
+                    {
+                        int next = links[j];
+                        if (!Detail::valid(next, nodes.size()) || seen[next] == direction) continue;
+                        result[next] = seen[next] = direction;
+                        pending.push_back(next);
+                    }
                 }
             }
         }
+    };
+
+    inline std::vector<int> relatives(const std::vector<Node>& nodes, int selected)
+    {
+        Relations links;
+        links.build(nodes);
+        std::vector<int> result;
+        links.mark(nodes,selected,result);
         return result;
     }
 }

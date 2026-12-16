@@ -191,20 +191,63 @@ namespace SaveBrowserData
         Meta info;
         Request(size_t i,const std::string& k):index(i),key(k){}
     };
+    // Owned by the sole reader while a batch is running. Never retain the
+    // file buffer or a game object. Keep at most 128 successfully parsed slots.
+    struct MetadataCache
+    {
+        struct Item
+        {
+            SavePreviewCodec::Header revision;
+            Meta info;
+            unsigned __int64 age;
+        };
+        typedef std::map<std::string,Item> Items;
+        Items items;
+        unsigned __int64 clock;
+        MetadataCache():clock(0){}
+        bool fetch(const std::string& key,Meta& out,volatile LONG& stop)
+        {
+            SavePreviewCodec::Header before={},after={};
+            if(stop||!SavePreviewCodec::Stamp(key,before))return false;
+            Items::iterator it=items.find(key);
+            if(it!=items.end()&&SavePreviewCodec::SameRevision(it->second.revision,before))
+            {
+                it->second.age=++clock;
+                out=it->second.info;
+                return true;
+            }
+            Meta info;
+            if(!read(key,info,stop)||stop||!SavePreviewCodec::Stamp(key,after)||
+               !SavePreviewCodec::SameRevision(before,after))return false;
+            if(it==items.end()&&items.size()>=128)
+            {
+                Items::iterator oldest=items.begin();
+                for(Items::iterator i=items.begin();i!=items.end();++i)
+                    if(i->second.age<oldest->second.age)oldest=i;
+                items.erase(oldest);
+            }
+            Item item={after,info,++clock};
+            if(it!=items.end())items.erase(it);
+            items.insert(std::make_pair(key,item));
+            out=info;
+            return true;
+        }
+    };
     struct Reader
     {
         unsigned generation;
         volatile LONG stop;
         HANDLE thread;
         std::vector<Request> work;
-        Reader(unsigned id):generation(id),stop(0),thread(NULL){}
+        MetadataCache& cache;
+        Reader(unsigned id,MetadataCache& storage):generation(id),stop(0),thread(NULL),cache(storage){}
         static unsigned __stdcall run(void* arg)
         {
             Reader& r=*static_cast<Reader*>(arg);
             try
             {
                 for(size_t i=0;i<r.work.size()&&!r.stop;++i)
-                    read(r.work[i].key,r.work[i].info,r.stop);
+                    r.cache.fetch(r.work[i].key,r.work[i].info,r.stop);
                 return 0;
             }
             catch(...){return 1;}

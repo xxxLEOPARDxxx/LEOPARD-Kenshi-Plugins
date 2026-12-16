@@ -65,6 +65,16 @@ int main()
     assert(relatives(nodes,-1) == std::vector<int>(nodes.size(),0));
     assert(relatives(nodes,7) == std::vector<int>(nodes.size(),0));
 
+    Relations links;
+    links.build(nodes);
+    links.mark(nodes,0,r);
+    const size_t capacity=links.pending.capacity();
+    for(int k=0;k<1000;++k)
+    {
+        const int focus=k%9-1;
+        links.mark(nodes,focus,r);
+        assert(r==relatives(nodes,focus)&&links.pending.capacity()==capacity);
+    }
     mask[3] = mask[4] = false;
     l = arrange(nodes,mask);
     check(l,mask);
@@ -88,7 +98,8 @@ int main()
     check(l,mask);
     assert(l.cols == n-2 && l.rows == 2);
     assert(l.pos[0].col == n-3 && l.pos[n-3].col == 0);
-    r = relatives(nodes,8500);
+    links.build(nodes);
+    links.mark(nodes,8500,r);
     assert(r[8500] == 0 && r[0] == 1 && r[n-3] == -1 && r[n-1] == 0);
     std::puts("Research graph tests passed");
     return 0;

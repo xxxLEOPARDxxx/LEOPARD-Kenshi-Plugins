@@ -18,6 +18,11 @@ namespace BuildPreviewPolicy
         }
     };
 
+    inline bool refreshGroup(bool category, size_t index, size_t previous, size_t selected)
+    {
+        return category || index == previous || index == selected;
+    }
+
     inline bool useBulk(size_t references, int bulk)
     {
         return references == 0 && bulk > 0;

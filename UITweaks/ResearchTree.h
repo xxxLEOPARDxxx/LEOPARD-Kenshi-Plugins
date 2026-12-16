@@ -123,6 +123,8 @@ namespace ResearchTree
         Widget *canvas, *wires, *cards, *viewport, *plane, *tierLayer;
         ResearchView::Region region;
         bool translated;
+        size_t usedTiles, usedSegments, usedTiers;
+        ResearchGraph::Relations relations;
         Button* controls[Card];
         TextBox* legend[StateCount];
         TextBox* caption;
@@ -141,7 +143,7 @@ namespace ResearchTree
             selected(-1), focused(-1), pending(-1), pressed(-1), clicked(-1), jumpTarget(-1), detailIndex(-1),
             listOffset(0), listChoice(-1), contentHeight(0), pageWidth(0), pageHeight(0), detailWidth(0),
             updating(false), detailDirty(true), scroll(NULL), groups(NULL), scrollbar(NULL), measure(NULL),
-            usedRows(0), fixedRows(0), fixedBottom(0), refresh(0), lastIcon(0), iconWork(false), detailWork(false), imageTop(-1), pinnedOffset(0), detailRefresh(0), owner(NULL), canvas(NULL), wires(NULL), cards(NULL), viewport(NULL), plane(NULL), tierLayer(NULL), translated(false) {}
+            usedRows(0), fixedRows(0), fixedBottom(0), refresh(0), lastIcon(0), iconWork(false), detailWork(false), imageTop(-1), pinnedOffset(0), detailRefresh(0), owner(NULL), canvas(NULL), wires(NULL), cards(NULL), viewport(NULL), plane(NULL), tierLayer(NULL), translated(false), usedTiles(0), usedSegments(0), usedTiers(0) {}
 
         void native(bool hide)
         {
@@ -257,6 +259,7 @@ namespace ResearchTree
                     if (parent!=ids.end() && parent->second!=i) nodes[i].parents.push_back(parent->second);
                 }
             }
+            relations.build(nodes);
             if (g_debug) DebugLog("UITweaks: research tree, technologies = "+number(int(entries.size())));
             for (size_t j=0;j<tiles.size();++j) tiles[j].displayed=tiles[j].index=-1;
             pressed=selected=focused=-1;
@@ -379,7 +382,7 @@ namespace ResearchTree
 
         int hit(Widget* w) const
         {
-            for (size_t k=0;k<tiles.size();++k)
+            for (size_t k=0;k<usedTiles;++k)
                 if (w==tiles[k].box && tiles[k].index<int(entries.size())) return tiles[k].index;
             return -1;
         }
@@ -421,6 +424,7 @@ namespace ResearchTree
             tiles.clear();
             tiers.clear();
             segments.clear();
+            usedTiles=usedSegments=usedTiers=0;
             Widget* panel=tab->createWidget<Widget>("WhiteSkin",IntCoord(0,0,1,1),MyGUI::Align::Default);
             root.set(panel);
             panel->setVisible(false);
@@ -947,9 +951,10 @@ namespace ResearchTree
                 region.reset(int(camera.x),int(camera.y));
                 graph(plane->getWidth(),plane->getHeight(),labels,lines,used);
             }
-            for (;used<tiles.size();++used) { tiles[used].index=-1; tiles[used].box->setVisible(false); }
-            for (;lines<segments.size();++lines) segments[lines]->setVisible(false);
-            for (;labels<tiers.size();++labels) tiers[labels]->setVisible(false);
+            for (size_t j=used;j<usedTiles;++j) { tiles[j].index=-1; tiles[j].box->setVisible(false); }
+            for (size_t j=lines;j<usedSegments;++j) segments[j]->setVisible(false);
+            for (size_t j=labels;j<usedTiers;++j) tiers[j]->setVisible(false);
+            usedTiles=used; usedSegments=lines; usedTiers=labels;
             dirty=false;
             updateStates(tech);
         }
@@ -1155,7 +1160,7 @@ namespace ResearchTree
             if (focused!=focus)
             {
                 focused=focus;
-                lineage=ResearchGraph::relatives(nodes,focused);
+                relations.mark(nodes,focused,lineage);
                 dirty=true;
             }
             if (dirty) paint(tech);

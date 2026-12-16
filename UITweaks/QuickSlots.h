@@ -32,7 +32,7 @@ namespace QuickSlots
         {
             root=FullPath(manager->getSavePath());
             n=QuickSlotData::choose(root,count,true);
-            if(n)
+            if(n>0)
             {
                 numbered=QuickSlotData::name(n);
                 slot=FullPath(QuickSlotData::path(root,n));
@@ -40,7 +40,7 @@ namespace QuickSlots
             }
         }
         catch(...){n=0;}
-        if(!n)
+        if(n<=0)
         {
             ErrorLog("UITweaks: no safe numbered quicksave destination");
             if(ou)ou->showPlayerAMessage(Tr("No safe quicksave slot. Save manually."),true);
@@ -58,12 +58,19 @@ namespace QuickSlots
         std::string numbered;
         if(ready&&count>1&&requested=="quicksave"&&OnMain()&&!manager->isVisible())
         {
+            int n=-1;
             try
             {
-                const int n=QuickSlotData::choose(FullPath(manager->getSavePath()),count,false);
-                if(n)numbered=QuickSlotData::name(n);
+                n=QuickSlotData::choose(FullPath(manager->getSavePath()),count,false);
+                if(n>0)numbered=QuickSlotData::name(n);
             }
-            catch(...){ErrorLog("UITweaks: cannot resolve latest quicksave");}
+            catch(...){n=-1;}
+            if(n<0)
+            {
+                ErrorLog("UITweaks: cannot resolve latest quicksave");
+                if(ou)ou->showPlayerAMessage(Tr("Quicksave index unavailable. Load the new save from the menu."),true);
+                return;
+            }
         }
         nextLoad(manager,numbered.empty()?requested:numbered);
     }

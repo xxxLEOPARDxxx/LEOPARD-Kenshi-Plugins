@@ -184,7 +184,7 @@
                 const auto description=d->sdata.find("description");
                 if (description!=d->sdata.end()) row(y,description->second,plain);
             }
-            for (size_t j=usedRows;j<rows.size();++j)
+            for (size_t j=usedRows;j<previousRows;++j)
             {
                 rows[j].label->setVisible(false);
                 if (rows[j].link) rows[j].link->setVisible(false);

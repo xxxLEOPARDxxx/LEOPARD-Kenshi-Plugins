@@ -10,7 +10,7 @@ namespace BuildPreviews
     struct Cost
     {
         std::string texture;
-        UI::UString caption;
+        UI::UString caption, fallback;
         int x, y, width;
         bool loaded;
         Cost() : x(0), y(0), width(0), loaded(false) {}
@@ -20,10 +20,10 @@ namespace BuildPreviews
         GameData* building;
         std::vector<Cost> costs;
         UI::UString title;
-        int top, height, titleHeight;
+        int top, height, titleHeight, measuredWidth, measuredLine;
         bool attempted;
         std::string texture;
-        Entry() : building(NULL), top(0), height(0), titleHeight(0), attempted(false) {}
+        Entry() : building(NULL), top(0), height(0), titleHeight(0), measuredWidth(0), measuredLine(0), attempted(false) {}
     };
     struct Chip
     {
@@ -57,7 +57,7 @@ namespace BuildPreviews
     GameData* variant = NULL;
     int line = 0, thumb = 0, rowWidth = 0, lastOffset = -1;
     DWORD lastRender = 0;
-    bool pending = false;
+    bool pending = false, reflow = false;
     void (*original)(BuildModeWindow*) = NULL;
 
     UI::ScrollView* view() { return static_cast<UI::ScrollView*>(viewRef->get()); }
@@ -72,7 +72,7 @@ namespace BuildPreviews
         entries.clear();
         selected = UI::ITEM_NONE;
         variant = NULL;
-        pending = false;
+        pending = reflow = false;
         if (!view())
         {
             measure = NULL;
@@ -170,16 +170,15 @@ namespace BuildPreviews
         c.texture = itemTexture(item);
         std::string name = item ? item->name : id;
         std::string label(count);
-        if (c.texture.empty())
+        label += " ";
+        for (size_t i = 0; i < name.size(); ++i)
         {
-            label += " ";
-            for (size_t i = 0; i < name.size(); ++i)
-            {
-                label += name[i];
-                if (name[i] == '#') label += '#';
-            }
+            label += name[i];
+            if (name[i] == '#') label += '#';
         }
-        c.caption = label;
+        c.fallback = label;
+        if (c.texture.empty()) c.caption = c.fallback;
+        else c.caption = count;
         e.costs.push_back(c);
     }
 
@@ -253,6 +252,13 @@ namespace BuildPreviews
             if (slots[i].button != sender) continue;
             size_t k = slots[i].index;
             if (k != pressedIndex || k >= entries.size() || k >= list()->getItemCount()) return;
+            const Group* group = list()->getItemDataAt<Group>(k, false);
+            if (!group || std::find(group->buildings.begin(), group->buildings.end(),
+                                    entries[k].building) == group->buildings.end())
+            {
+                dirty = true;
+                return;
+            }
             // Keep the original list as the source of truth, including all
             // research checks, placement, variant arrows and Search bar hooks.
             list()->setIndexSelected(k);
@@ -265,6 +271,11 @@ namespace BuildPreviews
     {
         if (!view())
         {
+            // A hidden view may have been destroyed since reset().
+            slots.clear();
+            measure = NULL;
+            pressed = NULL;
+            lastOffset = -1;
             UI::ScrollView* v = list()->getParent()->createWidget<UI::ScrollView>(
                 "Kenshi_ScrollView", list()->getCoord(), UI::Align::Default);
             v->setVisible(false);
@@ -329,6 +340,14 @@ namespace BuildPreviews
         for (size_t i = 0; i < entries.size(); ++i)
         {
             Entry& e = entries[i];
+            if (e.measuredWidth == usable && e.measuredLine == line)
+            {
+                e.top = top;
+                top += e.height;
+                continue;
+            }
+            e.measuredWidth = usable;
+            e.measuredLine = line;
             title(e, list()->getItemNameAt(i), usable - 4);
             BuildPreviewPolicy::Flow flow(usable);
             for (size_t j = 0; j < e.costs.size(); ++j)
@@ -355,12 +374,14 @@ namespace BuildPreviews
         prepareView();
         UI::ScrollView* v = view();
         int offset = category ? 0 : -v->getViewOffset().top;
+        const size_t previous = selected;
         selected = list()->getIndexSelected();
         variant = window->currentBuildingInfo;
         if (category) entries.clear();
         entries.resize(list()->getItemCount());
         for (size_t i = 0; i < entries.size(); ++i)
         {
+            if (!BuildPreviewPolicy::refreshGroup(category, i, previous, selected)) continue;
             const Group* group = list()->getItemDataAt<Group>(i, false);
             if (!group) return false;
             GameData* chosen = candidate(*group, selected == i);
@@ -373,14 +394,14 @@ namespace BuildPreviews
                 readCosts(e);
             }
         }
-        // Measure with the scrollbar present, then allow it to disappear on
-        // short lists. The width may grow, never shrink, on the second pass.
-        v->setCanvasSize(1, v->getHeight() + 50);
+        // Preserve the measured width when only the active variant changed.
+        if (category) v->setCanvasSize(1, v->getHeight() + 50);
         int h = arrange(v->getViewCoord().width);
         if (!h) return false;
         v->setCanvasSize(1, h);
         if (v->getViewCoord().width != rowWidth + 4)
             h = arrange(v->getViewCoord().width);
+        if (!h) return false;
         v->setCanvasSize(rowWidth + 4, h);
         int viewport = v->getViewCoord().height;
         if (selected < entries.size())
@@ -460,7 +481,13 @@ namespace BuildPreviews
             if (!c.texture.empty() && !c.loaded)
             {
                 c.loaded = loadMaterial(c.texture);
-                if (!c.loaded) c.texture.clear();
+                if (!c.loaded)
+                {
+                    c.texture.clear();
+                    c.caption = c.fallback;
+                    e.measuredWidth = 0;
+                    reflow = true;
+                }
             }
             if (c.loaded)
             {
@@ -560,12 +587,12 @@ namespace BuildPreviews
             if (!dirty && !replaced) return;
             UI::Widget* parent = list()->getParent();
             if (!parent || !parent->getInheritedVisible()) return;
-            if (dirty || entries.size() != list()->getItemCount() ||
+            if (dirty || reflow || entries.size() != list()->getItemCount() ||
                 selected != list()->getIndexSelected() || variant != window->currentBuildingInfo ||
                 !view() || view()->getCoord() != list()->getCoord())
             {
                 bool category = dirty || entries.size() != list()->getItemCount();
-                dirty = false;
+                dirty = reflow = false;
                 if (!rebuild(category))
                 {
                     reset();

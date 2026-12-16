@@ -100,5 +100,20 @@ int main()
     for(int i=1;i<=MaxSlots;++i)write(path(m.root,i),100+i);
     assert(choose(m.root,50,true)==0);
     m.signal=0;QuickSlots::saveRequest(&m,"quicksave",false);assert(!m.signal&&errors==1);
+    {
+        FileHandle lock(CreateFileW(catalogPath(m.root).c_str(),GENERIC_READ,0,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL));
+        assert(lock.value!=INVALID_HANDLE_VALUE);
+        m.name="no load";
+        QuickSlots::loadRequest(&m,"quicksave");
+        assert(m.name=="no load"&&errors==2);
+        QuickSlots::saveRequest(&m,"quicksave",false);
+        assert(!m.signal&&errors==3);
+    }
+    {
+        FileHandle truncated(CreateFileW(catalogPath(m.root).c_str(),GENERIC_WRITE,0,NULL,TRUNCATE_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL));
+        assert(truncated.value!=INVALID_HANDLE_VALUE);
+    }
+    QuickSlots::loadRequest(&m,"quicksave");
+    assert(m.name=="no load"&&errors==4);
     puts("PASS quickslots: original, rotation, manual conflicts, failed sync, quickload, shrink and 50-slot cap");
 }

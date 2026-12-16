@@ -85,7 +85,7 @@ ITEMS = [
             "characters nearby, discovered towns, attack alerts, Map-markers and "
             "WantedMap marks, camera range; right click to send the selected, "
             "double click to move the camera."),
-    dict(mod="UITweaks", title="UI Tweaks (QoL)", nexus=2192, version="16",
+    dict(mod="UITweaks", title="UI Tweaks (QoL)", nexus=2192, version="17",
          tags=["GUI", "RE_Kenshi"], lang=True, drop=[],
          en='Interface fixes for queues, descriptions, squad panels and tooltips, plus fewer redundant name-label and status-bar updates. Works with vanilla and modded interfaces.'),
     dict(mod="PatientSelfAid", title="Patient Self Aid (QoL)", nexus=2193, version="6",
@@ -105,7 +105,7 @@ ITEMS = [
          en="Select a character carrying 'Wanted' posters and the world map "
             "shows where the targets are: exact, approximate, at their home "
             "town, imprisoned or recently dead."),
-    dict(mod="BuildModeGizmo", title="Build Mode Gizmo (QoL)", nexus=2204, version="5",
+    dict(mod="BuildModeGizmo", title="Build Mode Gizmo (QoL)", nexus=2204, version="6",
          tags=["Gameplay", "RE_Kenshi"], lang=True,
          drop=["СТАРЫЙ РЕЖИМ: МЕНЮ РАЗРАБОТЧИКА", "КАК СДЕЛАНО",
                "ТЕХНИЧЕСКОЕ: ДОСТУП К НЕЭКСПОРТИРОВАННЫМ ФУНКЦИЯМ",

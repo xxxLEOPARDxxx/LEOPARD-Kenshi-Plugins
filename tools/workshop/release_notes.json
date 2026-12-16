@@ -52,13 +52,19 @@
     ]
   },
   "UITweaks": {
-    "version": "16",
-    "published_version": "15",
+    "version": "17",
+    "published_version": "16",
     "en": [
-      "UI Tweaks refreshes interface fonts after changes to the game’s font size, including when Mod Config Menu is absent."
+      "Research now has a zoomable tree and a tiered list. Switch views without losing the selection, follow prerequisites, inspect unlocks and double-click to queue research. The original queue stays available.",
+      "The new save and load menu replaces Save screenshots. Search, sort, filter autosaves and group slots in virtual folders. View a screenshot and details on the right. Delete opens the game’s confirmation for the selected save.",
+      "Quicksave rotation supports 1-50 slots, with 10 by default. F5 reuses the oldest managed slot and skips manually occupied names. F9 loads the latest quicksave. An unreadable index prompts you to choose a save manually.",
+      "Unchanged saves open with less disk activity. Panning the tree and highlighting branches reuse work between frames. Reopening the browser no longer duplicates selection handlers."
     ],
     "ru": [
-      "UI Tweaks обновляет шрифты интерфейса после изменения их размера в игре. Это работает и без Mod Config Menu."
+      "В «Изучении» появились дерево с масштабированием и список по уровням. При переключении сохраняется выбор. Можно переходить по требованиям, смотреть результаты и добавлять исследования двойным щелчком. Штатная очередь остаётся справа.",
+      "Новое меню сохранения и загрузки заменяет опцию снимков. Добавлены поиск, сортировка, фильтр автосохранений, виртуальные папки и карточка со снимком справа. Del открывает подтверждение удаления выбранного сейва.",
+      "Для быстрых сохранений можно выбрать от 1 до 50 слотов, по умолчанию 10. F5 перезаписывает старейший из своих слотов и пропускает занятые вручную номера. F9 загружает последний быстрый сейв. Если индекс не читается, игра предложит выбрать сохранение вручную.",
+      "При повторном открытии меню сократилось чтение неизменённых сейвов. Уменьшена нагрузка при перемещении дерева и подсветке веток. При повторном открытии окна выбор строки больше не обрабатывается несколько раз."
     ]
   },
   "ModConfigMenu": {
@@ -226,17 +232,17 @@
     ]
   },
   "BuildModeGizmo": {
-    "version": "5",
-    "published_version": "4",
+    "version": "6",
+    "published_version": "5",
     "en": [
-      "[b]Optional language diagnostics.[/b] Language and translation-catalogue summaries follow this plugin's Detailed log setting, which is off by default.",
-      "[b]Useful errors remain visible.[/b] Translation loading and format errors are still reported with Detailed log disabled. Enabling the setting after loading reports the saved summary once without reloading translations.",
-      "[b]Clean update package.[/b] English, Russian and Simplified Chinese each use one compiled runtime catalogue. Personal settings and gameplay saves are preserved."
+      "The regular build menu shows thumbnails and required materials for each building group. Use the original arrows to compare variants. A missing or unreadable material icon is replaced by its name.",
+      "Thumbnails load gradually for visible rows. Changing a variant avoids remeasuring unchanged rows. A pending click is cancelled if the building group changes.",
+      "Building previews and materials can be turned off in MCM independently of movement arrows. The developer editor keeps its original list."
     ],
     "ru": [
-      "[b]Необязательная диагностика языка.[/b] Сводки языка и каталога переводов подчиняются настройке подробного журнала этого плагина, выключенной по умолчанию.",
-      "[b]Ошибки остаются видимыми.[/b] Ошибки загрузки и формата переводов записываются и при выключенном подробном журнале. Включение настройки после загрузки выводит сохранённую сводку один раз без перезагрузки переводов.",
-      "[b]Чистый пакет обновления.[/b] Английский, русский и упрощённый китайский используют по одному скомпилированному рабочему каталогу. Личные настройки и игровые сохранения сохраняются."
+      "В обычном меню строительства появились миниатюры и количество материалов для каждой группы построек. Стрелками можно сравнить стоимость вариантов. Если значок материала отсутствует или не загружается, выводится название.",
+      "Миниатюры подгружаются постепенно для видимых строк. При смене варианта не нужно заново измерять неизменившиеся строки. Если группа сменилась во время щелчка, старая строка не сработает.",
+      "«Миниатюры построек и материалы» можно отключить в MCM отдельно от стрелок перемещения. В редакторе разработчика сохранён штатный список."
     ]
   },
   "GearCompare": {

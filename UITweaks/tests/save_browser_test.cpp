@@ -5,11 +5,49 @@ using namespace SaveBrowserData;
 int main(int argc,char** argv)
 {
     volatile LONG stop=0;
+    MetadataCache cache;
     for(int n=1;n<argc;++n)
     {
         Meta m;
-        assert(read(argv[n],m,stop));
+        assert(cache.fetch(argv[n],m,stop)&&m.valid);
+        Meta again;
+        assert(cache.fetch(argv[n],again,stop)&&again.valid&&again.clock==m.clock);
+        assert(cache.items.size()<=128);
+        cache.items.find(argv[n])->second.revision.sizeLow^=1;
+        cache.items.find(argv[n])->second.info.valid=false;
+        assert(cache.fetch(argv[n],again,stop)&&again.valid);
+        stop=1;
+        assert(!cache.fetch(argv[n],again,stop));
+        stop=0;
         printf("%d %d %d %s %s\n",m.day,m.people,m.cats,m.clock.c_str(),m.version.c_str());
+    }
+    // A repeat visit must reuse every unchanged revision. Count hits by
+    // seeding a sentinel in the in-memory metadata, never in the save files.
+    if(argc>1&&argc<=129)
+    {
+        for(MetadataCache::Items::iterator it=cache.items.begin();it!=cache.items.end();++it)
+            it->second.info.day=-1;
+        LARGE_INTEGER freq,begin,end;
+        QueryPerformanceFrequency(&freq);
+        QueryPerformanceCounter(&begin);
+        for(int pass=0;pass<100;++pass)
+            for(int n=1;n<argc;++n)
+            {
+                Meta cached;
+                assert(cache.fetch(argv[n],cached,stop)&&cached.day==-1);
+            }
+        QueryPerformanceCounter(&end);
+        printf("100 repeat passes, %d slots, %.3f ms total\n",argc-1,1000.0*(end.QuadPart-begin.QuadPart)/freq.QuadPart);
+        cache.items.clear();
+        for(int i=1;i<=128;++i)
+        {
+            MetadataCache::Item item={};
+            item.age=i;
+            cache.items.insert(std::make_pair(number(i),item));
+        }
+        cache.clock=128;
+        Meta added;
+        assert(cache.fetch(argv[1],added,stop)&&cache.items.size()==128&&!cache.items.count("1"));
     }
     for(int w=960;w<=4096;w+=35)
     for(int h=620;h<=2160;h+=30)
