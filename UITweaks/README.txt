@@ -9,6 +9,12 @@ UI Tweaks — доработки интерфейса, которых не сд�
 - Удерживайте ЛКМ на фоне или карточке, чтобы двигать дерево. Колесо
   меняет масштаб у курсора. «Вписать» центрирует схему и подбирает масштаб
   от 45 до 100%. Кнопка с процентом возвращает 100%.
+- При сдвиге дерева карточки и линии перемещаются вместе. Связи между
+  дальними колонками проходят в промежутках между рядами. Длинные названия
+  переносятся, полный текст всегда доступен в карточке справа.
+- Превью предметов у курсора действует только во вкладке «Ремесло».
+  Новые миниатюры исследований загружаются по одной после перемещения.
+  Уже загруженные в этой вкладке картинки используются повторно.
 - «Уровни» показывает уровень на самих карточках дерева. «Миниатюры»
   переключает картинки результатов. Цвета поясняет легенда внизу.
 - Наведите мышь для просмотра связей и сведений о технологии. Щёлкните
@@ -28,6 +34,12 @@ categories along the top. All shows every branch.
 
 - Left-drag the background or a card to pan. Scroll to zoom at the cursor.
   Fit centres the tree at 45-100%. Click the percentage to reset to 100%.
+- Cards and links move together when you pan. Links across multiple
+  columns run between rows. Long titles wrap, with the full text in the
+  right panel.
+- Item previews at the pointer only appear in Crafting. New research
+  thumbnails load one at a time after panning. Images already loaded
+  while this tab is open are reused.
 - Levels shows the tier on tree cards. Thumbnails toggles preview images.
   The legend at the bottom explains the five status colours.
 - Hover to preview connections and details. Click to pin the selection.

@@ -2643,7 +2643,9 @@ namespace
     const Recipe* HoveredRecipe(std::string* chain)
     {
         ManagementScreen* const screen = ManagementScreen::getSingleton();
-        if (screen == NULL || !screen->getVisible())
+        // RecipeInRow walks siblings by height. Never run it on research
+        // controls (even before returning a cached hit for a reused widget).
+        if (screen == NULL || !screen->getVisible() || screen->getCurrentTab() != 3)
             return NULL;
         MyGUI::InputManager* const input = MyGUI::InputManager::getInstancePtr();
         MyGUI::Widget* w = input != NULL ? input->getMouseFocusWidget() : NULL;

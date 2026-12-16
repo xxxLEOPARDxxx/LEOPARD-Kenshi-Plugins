@@ -46,10 +46,10 @@ namespace ResearchTree
         Widget* line;
         TextBox *name, *status;
         MyGUI::ImageBox* image;
-        int index, displayed, flags;
+        int index, displayed, flags, textWidth, textHeight;
         State lastState;
         std::string lastStatus;
-        Tile() : box(NULL), line(NULL), name(NULL), status(NULL), image(NULL), index(-1), displayed(-1), flags(-1), lastState(Blocked) {}
+        Tile() : box(NULL), line(NULL), name(NULL), status(NULL), image(NULL), index(-1), displayed(-1), flags(-1), textWidth(0), textHeight(0), lastState(Blocked) {}
     };
 
     std::string number(int n)
@@ -120,7 +120,9 @@ namespace ResearchTree
         int imageTop, pinnedOffset;
         DWORD detailRefresh;
         Research* owner; // identity only, never dereferenced
-        Widget *canvas, *wires, *cards;
+        Widget *canvas, *wires, *cards, *viewport, *plane, *tierLayer;
+        ResearchView::Region region;
+        bool translated;
         Button* controls[Card];
         TextBox* legend[StateCount];
         TextBox* caption;
@@ -139,7 +141,7 @@ namespace ResearchTree
             selected(-1), focused(-1), pending(-1), pressed(-1), clicked(-1), jumpTarget(-1), detailIndex(-1),
             listOffset(0), listChoice(-1), contentHeight(0), pageWidth(0), pageHeight(0), detailWidth(0),
             updating(false), detailDirty(true), scroll(NULL), groups(NULL), scrollbar(NULL), measure(NULL),
-            usedRows(0), fixedRows(0), fixedBottom(0), refresh(0), lastIcon(0), iconWork(false), detailWork(false), imageTop(-1), pinnedOffset(0), detailRefresh(0), owner(NULL), canvas(NULL), wires(NULL), cards(NULL) {}
+            usedRows(0), fixedRows(0), fixedBottom(0), refresh(0), lastIcon(0), iconWork(false), detailWork(false), imageTop(-1), pinnedOffset(0), detailRefresh(0), owner(NULL), canvas(NULL), wires(NULL), cards(NULL), viewport(NULL), plane(NULL), tierLayer(NULL), translated(false) {}
 
         void native(bool hide)
         {
@@ -168,6 +170,7 @@ namespace ResearchTree
             native(false);
             active=false;
             pan.end();
+            translated=false;
             pending=pressed=clicked=listChoice=-1;
             rebuild=true;
             owner=NULL;
@@ -206,6 +209,12 @@ namespace ResearchTree
             entries.clear();
             ids.clear();
             textures.clear();
+            for (size_t r=0;r<usedRows;++r)
+            {
+                rows[r].icon.clear();
+                rows[r].attempted=false;
+                if (rows[r].image) rows[r].image->setVisible(false);
+            }
             std::map<std::string,int> groupIds;
             for (uint32_t n=0;n<records.size();++n)
             {
@@ -336,7 +345,7 @@ namespace ResearchTree
             if (!pan.move(x,y)) return;
             pressed=clicked=-1;
             if (list) slide(-pan.dy);
-            else { camera.x+=pan.dx; camera.y+=pan.dy; dirty=true; }
+            else { camera.x+=pan.dx; camera.y+=pan.dy; translated=true; }
         }
         void drag(Widget*,int x,int y,MyGUI::MouseButton key)
         {
@@ -356,7 +365,7 @@ namespace ResearchTree
             if (list) { slide(delta>0 ? -listPitch() : listPitch()); return; }
             const auto mouse=MyGUI::InputManager::getInstance().getMousePosition();
             const auto origin=canvas->getAbsolutePosition();
-            camera.zoomAt(camera.zoom*(delta>0 ? 1.15 : 1/1.15),mouse.left-origin.left,mouse.top-origin.top-24);
+            camera.zoomAt(camera.zoom*(delta>0 ? 1.15 : 1/1.15),mouse.left-origin.left,mouse.top-origin.top-24,icons);
             dirty=true;
         }
 
@@ -419,10 +428,16 @@ namespace ResearchTree
             canvas=panel->createWidget<Widget>("WhiteSkin",IntCoord(0,0,1,1),MyGUI::Align::Default);
             canvas->setColour(Colour(.075f,.075f,.075f));
             bind(canvas);
-            wires=canvas->createWidget<Widget>("PanelEmpty",IntCoord(0,0,1,1),MyGUI::Align::Default);
+            viewport=canvas->createWidget<Widget>("PanelEmpty",IntCoord(0,0,1,1),MyGUI::Align::Default);
+            plane=viewport->createWidget<Widget>("PanelEmpty",IntCoord(0,0,1,1),MyGUI::Align::Default);
+            bind(viewport);
+            bind(plane);
+            wires=plane->createWidget<Widget>("PanelEmpty",IntCoord(0,0,1,1),MyGUI::Align::Default);
             wires->setNeedMouseFocus(false);
-            cards=canvas->createWidget<Widget>("PanelEmpty",IntCoord(0,24,1,1),MyGUI::Align::Default);
+            cards=plane->createWidget<Widget>("PanelEmpty",IntCoord(0,0,1,1),MyGUI::Align::Default);
             bind(cards);
+            tierLayer=canvas->createWidget<Widget>("PanelEmpty",IntCoord(0,0,1,1),MyGUI::Align::Default);
+            tierLayer->setNeedMouseFocus(false);
             groups=panel->createWidget<MyGUI::ListBox>("Kenshi_ListBoxEmpty",IntCoord(0,0,180,200),MyGUI::Align::Default);
             groups->eventListChangePosition+=MyGUI::newDelegate(this,&Tree::onGroup);
             scrollbar=panel->createWidget<MyGUI::ScrollBar>("Kenshi_ScrollBarV",IntCoord(0,0,24,200),MyGUI::Align::Default);
@@ -540,7 +555,7 @@ namespace ResearchTree
             case Back: --first; break;
             case Forward: ++first; break;
             case Minus: case Plus: case Actual:
-                camera.zoomAt(k==Actual ? 1. : camera.zoom*(k==Plus ? 1.15 : 1/1.15),w/2,h/2);
+                camera.zoomAt(k==Actual ? 1. : camera.zoom*(k==Plus ? 1.15 : 1/1.15),w/2,h/2,icons);
                 break;
             case Fit: fit=true; break;
             case Icons:
@@ -577,10 +592,10 @@ namespace ResearchTree
 
         void edge(size_t& count,int x,int y,int right,int bottom,Colour c)
         {
-            const int l=std::max(0,std::min(x,right)), t=std::max(24,std::min(y,bottom));
-            const int r=std::min(canvas->getWidth(),std::max(x,right)+2);
-            const int b=std::min(canvas->getHeight(),std::max(y,bottom)+2);
-            if (l>=r || t>=b || count>=2048) return;
+            const int l=std::max(0,std::min(x,right)), t=std::max(0,std::min(y,bottom));
+            const int r=std::min(wires->getWidth(),std::max(x,right)+2);
+            const int b=std::min(wires->getHeight(),std::max(y,bottom)+2);
+            if (l>=r || t>=b) return;
             if (count==segments.size()) segments.push_back(bar(wires));
             Widget* part=segments[count++];
             part->setCoord(l,t,r-l,b-t);
@@ -693,6 +708,36 @@ namespace ResearchTree
 
 #include "ResearchDetails.h"
 
+        MyGUI::UString fitted(const std::string& value,int pixels,int limit,int& count)
+        {
+            MyGUI::UString label(value);
+            count=1;
+            measure->setCaption(label);
+            if (measure->getTextSize().width<=pixels) return label;
+            if (limit>1)
+            {
+                label=wrap(value,pixels,count);
+                if (count<=limit) return label;
+            }
+            // Only extremely long labels need shortening. Keep their beginning,
+            // including the optional tier, and show the full name in the details.
+            count=limit;
+            const size_t split=limit==1 ? 0 : label.find('\n')+1;
+            const MyGUI::UString prefix=label.substr(0,split);
+            size_t lo=0, hi=std::min<size_t>(label.length()-split,256);
+            const size_t end=label.find('\n',split);
+            if (end!=MyGUI::UString::npos) hi=std::min(hi,end-split);
+            const MyGUI::UString dots("...");
+            while (lo<hi)
+            {
+                const size_t n=(lo+hi+1)/2;
+                measure->setCaption(label.substr(split,n)+dots);
+                if (measure->getTextSize().width<=pixels) lo=n;
+                else hi=n-1;
+            }
+            return prefix+label.substr(split,lo)+dots;
+        }
+
         void updateStates(Research* tech)
         {
             const DWORD now=GetTickCount();
@@ -702,24 +747,38 @@ namespace ResearchTree
                 const int i=a.index;
                 State s=status(i,tech,now);
                 const Entry& e=entries[i];
-                const int flags=(list ? 1 : 0)|(levels ? 2 : 0)|(a.status->getVisible() ? 4 : 0)|
-                    (i==selected || i==focused ? 8 : 0);
-                if (a.displayed==i && a.flags==flags && a.lastState==s && a.lastStatus==e.status) continue;
+                const int flags=(list ? 1 : 0)|(levels ? 2 : 0)|(i==selected || i==focused ? 8 : 0);
+                const int width=a.name->getWidth(), height=a.box->getHeight();
+                if (a.displayed!=i || (a.flags&3)!=(flags&3) || a.textWidth!=width ||
+                    a.textHeight!=height || a.lastStatus!=e.status)
+                {
+                    const std::string prefix=levels && !list ? number(nodes[i].level)+" | " : "";
+                    const int pixels=std::max(20,width-10);
+                    int lines=1;
+                    const MyGUI::UString name=list ? MyGUI::UString(e.name) : fitted(prefix+e.name,pixels,2,lines);
+                    if (a.name->getCaption()!=name) a.name->setCaption(name);
+                    const bool secondary=list || height>=lines*21+28;
+                    const int top=secondary ? (lines==1 ? height/2 : height*2/3) : height-2;
+                    a.name->setCoord(a.name->getLeft(),1,width,top);
+                    a.status->setVisible(secondary);
+                    if (secondary)
+                    {
+                        const std::string summary=e.summary.empty() || (s==Queued && !list) ? e.status :
+                            list ? e.status+"  |  "+e.summary : e.summary;
+                        const int summaryLines=height-top>=46 ? 2 : 1;
+                        const MyGUI::UString label=list ? MyGUI::UString(summary) : fitted(summary,pixels,summaryLines,lines);
+                        a.status->setCoord(a.name->getLeft(),top,width,height-top-2);
+                        if (a.status->getCaption()!=label) a.status->setCaption(label);
+                    }
+                    a.textWidth=width; a.textHeight=height;
+                }
+                else if (a.flags==flags && a.lastState==s) continue;
                 a.displayed=i;
                 a.flags=flags;
                 a.lastState=s;
                 a.lastStatus=e.status;
-                const std::string prefix=levels && !list ? number(nodes[i].level)+" | " : "";
-                const MyGUI::UString name(prefix+e.name);
-                if (a.name->getCaption()!=name) a.name->setCaption(name);
                 a.name->setTextColour(i==selected || i==focused ? Colour(1,.86f,.55f) : colour(s));
-                if (a.status->getVisible())
-                {
-                    a.status->setTextColour(colour(s));
-                    const MyGUI::UString label(e.summary.empty() || (s==Queued && !list) ? e.status :
-                        list ? e.status+"  |  "+e.summary : e.summary);
-                    if (a.status->getCaption()!=label) a.status->setCaption(label);
-                }
+                a.status->setTextColour(colour(s));
             }
             refresh=now;
         }
@@ -751,6 +810,9 @@ namespace ResearchTree
                 Tile& a=tiles[j];
                 Entry& e=entries[a.index];
                 if (e.iconChecked || e.previewId.empty()) continue;
+                const int x=plane->getLeft()+a.box->getLeft(), y=plane->getTop()+a.box->getTop();
+                if (x>=viewport->getWidth() || x+a.box->getWidth()<=0 ||
+                    y>=viewport->getHeight() || y+a.box->getHeight()<=0) continue;
                 e.iconChecked=true;
                 lastIcon=GetTickCount();
                 e.texture=lookupTexture(e.previewId);
@@ -764,7 +826,8 @@ namespace ResearchTree
         {
             const int bw=a.box->getWidth(), bh=a.box->getHeight();
             int inset=10;
-            const bool preview=icons && !e.texture.empty() && bw>bh+72;
+            const bool reserved=icons && !e.previewId.empty() && bw>bh+72;
+            const bool preview=reserved && !e.texture.empty();
             a.image->setVisible(preview);
             if (preview)
             {
@@ -774,12 +837,14 @@ namespace ResearchTree
                     a.image->setImageTexture(e.texture);
                     a.image->setUserString("tex",e.texture);
                 }
-                inset+=bh-6;
             }
-            const bool compact=bh<46;
-            a.name->setCoord(inset,1,bw-inset-4,compact ? bh-2 : bh/2);
-            a.status->setCoord(inset,bh/2,bw-inset-4,bh/2-2);
-            a.status->setVisible(!compact);
+            // Loading a thumbnail must not cause another text layout pass.
+            if (reserved) inset+=bh-6;
+            if (a.name->getLeft()!=inset || a.name->getWidth()!=bw-inset-4)
+            {
+                a.name->setCoord(inset,1,bw-inset-4,bh-2);
+                a.textWidth=0;
+            }
         }
 
         void drawTile(size_t& used,int i,int x,int y,int bw,int bh)
@@ -794,7 +859,12 @@ namespace ResearchTree
                 lineage[i]<0 ? Colour(.83f,.56f,.2f) : lineage[i]>0 ? Colour(.31f,.68f,.84f) : Colour(.33f,.32f,.30f));
             summarize(i);
             Entry& e=entries[i];
-            if (icons && !e.iconChecked) iconWork=true;
+            if (icons && !e.iconChecked && !e.previewId.empty())
+            {
+                const auto known=textures.find(e.previewId);
+                if (known!=textures.end()) { e.texture=known->second; e.iconChecked=true; }
+                else iconWork=true;
+            }
             showPreview(a,e);
         }
 
@@ -805,8 +875,14 @@ namespace ResearchTree
             const int width=w-left-(list ? 26 : 0), height=h-27;
             canvas->setCoord(left,0,width,height);
             wires->setVisible(!list);
-            wires->setCoord(0,0,width,height);
-            cards->setCoord(0,list ? 0 : 24,width,list ? height : height-24);
+            const int padX=list ? 0 : ResearchView::Region::PadX;
+            const int padY=list ? 0 : ResearchView::Region::PadY;
+            const int top=list ? 0 : 24;
+            viewport->setCoord(0,top,width,height-top);
+            plane->setCoord(-padX,-padY,width+2*padX,height-top+2*padY);
+            wires->setCoord(0,0,plane->getWidth(),plane->getHeight());
+            cards->setCoord(0,0,plane->getWidth(),plane->getHeight());
+            tierLayer->setCoord(-padX,0,plane->getWidth(),list ? height : top);
             groups->setVisible(list);
             scrollbar->setVisible(list);
             if (!list && fit)
@@ -824,8 +900,9 @@ namespace ResearchTree
                 else
                 {
                     const auto pos=layout.pos[jumpTarget];
-                    camera.x=width*.5-(pos.col*Camera::pitchX(icons)+(Camera::pitchX(icons)-48)*.5)*camera.zoom;
-                    camera.y=(height-24)*.5-(pos.row*Camera::pitchY(icons)+(Camera::pitchY(icons)-10)*.5)*camera.zoom;
+                    const ResearchView::Grid g(camera.zoom,icons);
+                    camera.x=width*.5-(pos.col*g.dx+g.bw*.5);
+                    camera.y=(height-24)*.5-(pos.row*g.dy+g.bh*.5);
                 }
                 jumpTarget=-1;
             }
@@ -856,7 +933,7 @@ namespace ResearchTree
                     if (item.index>=0) drawTile(used,item.index,2,y,width-4,listPitch()-4);
                     else
                     {
-                        if (labels==tiers.size()) tiers.push_back(text(canvas));
+                        if (labels==tiers.size()) tiers.push_back(text(tierLayer));
                         TextBox* t=tiers[labels++];
                         t->setCoord(2,y,width-4,26);
                         t->setCaption(std::string(Tr("Tier"))+" "+number(item.level));
@@ -867,7 +944,8 @@ namespace ResearchTree
             }
             else
             {
-                graph(width,height,labels,lines,used);
+                region.reset(int(camera.x),int(camera.y));
+                graph(plane->getWidth(),plane->getHeight(),labels,lines,used);
             }
             for (;used<tiles.size();++used) { tiles[used].index=-1; tiles[used].box->setVisible(false); }
             for (;lines<segments.size();++lines) segments[lines]->setVisible(false);
@@ -878,46 +956,75 @@ namespace ResearchTree
 
         void graph(int width,int height,size_t& labels,size_t& lines,size_t& used)
         {
-            const double z=camera.zoom, dx=Camera::pitchX(icons)*z, dy=Camera::pitchY(icons)*z;
-            const int bw=int(dx-48*z), bh=int(dy-10*z);
+            const ResearchView::Grid g(camera.zoom,icons);
+            const int originX=region.x+ResearchView::Region::PadX;
+            const int originY=region.y+ResearchView::Region::PadY;
+            const int bw=g.bw,bh=g.bh;
             for (int col=0;col<layout.cols;++col)
             {
-                const int x=int(camera.x+col*dx);
+                const int x=originX+col*g.dx;
                 if (x>=width || x+bw<=0) continue;
-                if (labels==tiers.size()) tiers.push_back(text(canvas));
+                if (labels==tiers.size()) tiers.push_back(text(tierLayer));
                 TextBox* t=tiers[labels++];
                 t->setCoord(x,0,bw,23);
                 t->setCaption(std::string(Tr("Tier"))+" "+number(columnLevels[col]));
                 t->setTextColour(Colour(.89f,.75f,.49f));
                 t->setVisible(true);
             }
-            for (int i=0;i<int(nodes.size());++i)
+            // Layout assigns at most one node per cell. The clipped viewport
+            // already bounds the card pool, including partial cells on both
+            // sides. A fixed cap could drop visible cards on high DPI screens.
+            const size_t routeBudget=std::max<size_t>(4096,
+                size_t(width/g.dx+2)*size_t(height/g.dy+2)*12);
+            // Reserve whole routes for the highlighted branch and draw it last.
+            for (int pass=0;pass<2;++pass)
             {
-                const auto pos=layout.pos[i];
-                if (pos.col<0) continue;
-                const int x=int(camera.x+dx*pos.col), y=int(24+camera.y+dy*pos.row);
-                const int mid=y+bh/2;
-                for (size_t j=0;j<nodes[i].parents.size();++j)
+                if (pass==1 && focused<0) break;
+                const size_t budget=(pass==0 && focused>=0) ? routeBudget*3/4 : routeBudget;
+                for (int i=0;i<int(nodes.size());++i)
                 {
-                    const int p=nodes[i].parents[j];
-                    const auto from=layout.pos[p];
-                    if (from.col<0) continue;
-                    const int left=int(camera.x+dx*from.col)+bw;
-                    const int top=int(24+camera.y+dy*from.row)+bh/2;
-                    const int corner=x-int(24*z);
-                    const bool up=lineage[p]<0 && (i==focused || lineage[i]<0);
-                    const bool down=lineage[i]>0 && (p==focused || lineage[p]>0);
-                    const Colour c=up ? Colour(.97f,.72f,.30f) : down ? Colour(.38f,.76f,.86f) : Colour(.34f,.33f,.30f);
-                    edge(lines,left,top,corner,top,c);
-                    edge(lines,corner,top,corner,mid,c);
-                    edge(lines,corner,mid,x,mid,c);
-                    if (x>=0 && x<width && mid>=24 && mid<height)
+                    const auto pos=layout.pos[i];
+                    if (pos.col<0) continue;
+                    const int x=originX+g.dx*pos.col, y=originY+g.dy*pos.row;
+                    if (!pass && x<width && x+bw>0 && y<height && y+bh>0)
+                        drawTile(used,i,x,y,bw,bh);
+                    if (lines+8>budget) continue;
+                    for (size_t j=0;j<nodes[i].parents.size() && lines+8<=budget;++j)
+                    {
+                        const int p=nodes[i].parents[j];
+                        const auto from=layout.pos[p];
+                        if (from.col<0) continue;
+                        const bool up=lineage[p]<0 && (i==focused || lineage[i]<0);
+                        const bool down=lineage[i]>0 && (p==focused || lineage[p]>0);
+                        if ((up || down)!=(pass!=0)) continue;
+                        const int sx=originX+g.dx*from.col, sy=originY+g.dy*from.row;
+                        if (std::min(x,sx)>width+24 || std::max(x,sx)+bw+24<0 ||
+                            std::min(y,sy)>height+10 || std::max(y,sy)+bh+10<0) continue;
+                        const Colour c=up ? Colour(.97f,.72f,.30f) : down ? Colour(.38f,.76f,.86f) : Colour(.34f,.33f,.30f);
+                        const ResearchView::Route path(g,sx,sy,x,y);
+                        for (int k=1;k<=path.last;++k)
+                            edge(lines,path.x[k-1],path.y[k-1],path.x[k],path.y[k],c);
+                        const int mid=y+bh/2;
                         for (int a=1;a<=3;++a) edge(lines,x-2*a,mid-a,x-2*a,mid+a,c);
+                    }
                 }
-                if (x>=width || x+bw<=0 || y>=height || y+bh<=24 || used>=512) continue;
-                drawTile(used,i,x,y-24,bw,bh);
             }
         }
+
+        void translate()
+        {
+            translated=false;
+            if (dirty || list) return;
+            camera.clamp(layout.cols,layout.rows,viewport->getWidth(),viewport->getHeight(),icons);
+            const int x=int(camera.x), y=int(camera.y);
+            if (!region.covers(x,y)) { dirty=true; return; }
+            const int left=x-region.x-ResearchView::Region::PadX;
+            const int top=y-region.y-ResearchView::Region::PadY;
+            if (plane->getLeft()!=left || plane->getTop()!=top) plane->setPosition(left,top);
+            if (tierLayer->getLeft()!=left) tierLayer->setPosition(left,0);
+            iconWork=true;
+        }
+
         // Avoid BaseLayout::assignWidget creating fake controls on a custom skin.
         static Widget* child(Widget* parent,const std::string& suffix)
         {
@@ -1042,6 +1149,7 @@ namespace ResearchTree
                     motion(mouse.left,mouse.top);
                 }
             }
+            if (translated) translate();
             int focus=pan.down ? focused : (dirty ? -1 : hit(input->getMouseFocusWidget()));
             if (focus<0) focus=selected;
             if (focused!=focus)
@@ -1051,8 +1159,8 @@ namespace ResearchTree
                 dirty=true;
             }
             if (dirty) paint(tech);
-            else if (DWORD(GetTickCount()-refresh)>=600) updateStates(tech);
-            details(tech,focused);
+            else if (!pan.down && DWORD(GetTickCount()-refresh)>=600) updateStates(tech);
+            if (!pan.down || detailDirty) details(tech,focused);
             loadPreview();
         }
     };

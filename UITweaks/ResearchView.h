@@ -51,18 +51,70 @@ namespace ResearchView
         }
     };
 
+    // MyGUI fonts are pixel-sized. Reserve space for two lines even at
+    // minimum zoom and use the exact same pitch for all camera operations.
+    struct Grid
+    {
+        int dx,dy,bw,bh;
+        Grid(double zoom,bool icons)
+        {
+            dx=96+int((icons ? 350 : 286)*zoom+.5);
+            dy=40+int(64*zoom+.5);
+            bw=dx-48; bh=dy-16;
+        }
+        double width(int cols) const { return std::max(0.,double(cols)*dx-48); }
+        double height(int rows) const { return std::max(0.,double(rows)*dy-16); }
+    };
+
+    // The rendered region has a small margin around the viewport. Within it
+    // pan translates the layers without rebinding a single pooled card.
+    struct Region
+    {
+        enum { PadX=240, PadY=144 };
+        int x,y;
+        Region() : x(0), y(0) {}
+        void reset(int left,int top) { x=left; y=top; }
+        bool covers(int left,int top) const
+        {
+            return left>=x-PadX && left<=x+PadX && top>=y-PadY && top<=y+PadY;
+        }
+    };
+
+    struct Route
+    {
+        int x[6],y[6],last;
+        Route(const Grid& g,int sourceX,int sourceY,int targetX,int targetY)
+        {
+            x[0]=sourceX+g.bw; y[0]=sourceY+g.bh/2;
+            x[1]=x[0]+24; y[1]=y[0];
+            if (sourceX+g.dx==targetX)
+            {
+                last=3;
+                x[2]=x[1];
+            }
+            else
+            {
+                // A direct line could disappear under intervening cards.
+                // Travel between rows, also for reversed or cyclic mod links.
+                last=5;
+                x[2]=x[1]; x[3]=x[4]=targetX-24;
+                y[2]=y[3]=sourceY+(targetY<sourceY ? -8 : g.bh+8);
+            }
+            x[last]=targetX;
+            y[last-1]=y[last]=targetY+g.bh/2;
+        }
+    };
+
     struct Camera
     {
         double x, y, zoom;
         Camera() : x(0), y(0), zoom(1) {}
-        static int pitchX(bool icons) { return icons ? 298 : 254; }
-        static int pitchY(bool icons) { return icons ? 78 : 64; }
-
-        void zoomAt(double z, int px, int py)
+        void zoomAt(double z, int px, int py,bool icons)
         {
             z = std::max(.45, std::min(1.5, z));
-            x = px + (x-px)*z/zoom;
-            y = py + (y-py)*z/zoom;
+            const Grid before(zoom,icons), after(z,icons);
+            x = px + (x-px)*after.dx/before.dx;
+            y = py + (y-py)*after.dy/before.dy;
             zoom = z;
         }
 
@@ -75,17 +127,26 @@ namespace ResearchView
 
         void clamp(int cols, int rows, int width, int height, bool icons)
         {
-            x = limit(x, std::max(0., cols*double(pitchX(icons))-48)*zoom, width);
-            y = limit(y, std::max(0., rows*double(pitchY(icons))-10)*zoom, height);
+            const Grid g(zoom,icons);
+            x=limit(x,g.width(cols),width);
+            y=limit(y,g.height(rows),height);
         }
 
         void fit(int cols, int rows, int width, int height, bool icons)
         {
-            double w = std::max(1., cols*double(pitchX(icons))-48);
-            double h = std::max(1., rows*double(pitchY(icons))-10);
-            zoom = std::max(.45, std::min(1., std::min((width-20)/w,(height-20)/h)));
-            x = std::max(10., (width-w*zoom)/2);
-            y = std::max(10., (height-h*zoom)/2);
+            // Fixed pixel gutters mean a simple scale ratio no longer fits.
+            int low=45, high=100;
+            while (low<high)
+            {
+                const int mid=(low+high+1)/2;
+                const Grid g(mid/100.,icons);
+                if (g.width(cols)<=width-20 && g.height(rows)<=height-20) low=mid;
+                else high=mid-1;
+            }
+            zoom=low/100.;
+            const Grid g(zoom,icons);
+            x=std::max(10.,(width-g.width(cols))/2);
+            y=std::max(10.,(height-g.height(rows))/2);
             clamp(cols,rows,width,height,icons);
         }
     };

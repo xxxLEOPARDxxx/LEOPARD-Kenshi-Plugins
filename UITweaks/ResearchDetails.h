@@ -82,6 +82,19 @@
                 r.icon=picture ? icon : "";
                 r.attempted=false;
                 if (r.image) r.image->setVisible(false);
+                if (picture)
+                {
+                    const auto cached=textures.find(icon);
+                    if (cached!=textures.end())
+                    {
+                        r.attempted=true;
+                        if (!cached->second.empty())
+                        {
+                            r.image->setImageTexture(cached->second);
+                            r.image->setVisible(true);
+                        }
+                    }
+                }
             }
             if (picture) r.image->setCoord(4,y+(height-28)/2,28,28);
             y+=height+2;
