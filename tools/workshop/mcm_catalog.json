@@ -79,7 +79,8 @@
         "method": "direct"
       }
     ],
-    "dll_export_verified": true
+    "dll_export_verified": true,
+    "published_version": "6"
   },
   {
     "package": "DynamicFactions",
@@ -308,7 +309,7 @@
       }
     ],
     "dll_export_verified": true,
-    "published_version": "16"
+    "published_version": "17"
   },
   {
     "package": "WantedMap",

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-03",
+  "date": "2026-12-17",
   "mods": {
     "PatientSelfAid": {
       "nexus": 2193,
@@ -54,17 +54,17 @@
     "UITweaks": {
       "nexus": 2192,
       "workshop_id": 3812150876,
-      "version": "16",
-      "steam_version": "16",
-      "nexus_version": "16",
-      "nexus_confirmed_msk": "2026-12-01T06:43:36+03:00",
-      "nexus_archive_sha256": "8956df470c26bcbc720f3d382d5cf83ec938a145e744f24f1cf445f16c7d2fc6",
-      "nexus_dll_sha256": "265d476c939fd04c53c5b62d73c4b28bf3b1a647b41d3f88593e9ee6b8648c3d",
-      "published_msk": "2026-12-01T06:50:10.802138+03:00",
-      "steam_confirmed_msk": "2026-12-01T06:50:10.802138+03:00",
-      "archive_sha256": "8956df470c26bcbc720f3d382d5cf83ec938a145e744f24f1cf445f16c7d2fc6",
-      "dll_sha256": "265d476c939fd04c53c5b62d73c4b28bf3b1a647b41d3f88593e9ee6b8648c3d",
-      "bilingual_change_note_sha256": "d786f1dfa58f66c0a8677a2d75f867e2f68e8bf4e07ad80df0fefa73552e5cf5"
+      "version": "17",
+      "steam_version": "17",
+      "nexus_version": "17",
+      "nexus_confirmed_msk": "2026-12-17T02:06:23.198643+03:00",
+      "nexus_archive_sha256": "a0a6be571166f6a5c2bd69c9394b4b70e6bc5f7cc09a0ffb4ad29ecc5d660c41",
+      "nexus_dll_sha256": "2c2215510c0f2b0fc5c85c89f6e8344dea5cf4c9e157d2bcbde0e18f1245082a",
+      "published_msk": "2026-12-17T02:07:09.536830+03:00",
+      "steam_confirmed_msk": "2026-12-17T02:07:09.536830+03:00",
+      "archive_sha256": "a0a6be571166f6a5c2bd69c9394b4b70e6bc5f7cc09a0ffb4ad29ecc5d660c41",
+      "dll_sha256": "2c2215510c0f2b0fc5c85c89f6e8344dea5cf4c9e157d2bcbde0e18f1245082a",
+      "bilingual_change_note_sha256": "3ac052f39448a9d6b3b3377887a83a51215df13174d763ccc1cf82e2f97a8c3c"
     },
     "ModConfigMenu": {
       "nexus": 2202,
@@ -359,7 +359,17 @@
     "BuildModeGizmo": {
       "nexus": 2204,
       "workshop_id": 3813761881,
-      "version": "5"
+      "version": "6",
+      "steam_version": "6",
+      "nexus_version": "6",
+      "nexus_confirmed_msk": "2026-12-17T02:06:23.198643+03:00",
+      "published_msk": "2026-12-17T02:07:10.153145+03:00",
+      "steam_confirmed_msk": "2026-12-17T02:07:10.153145+03:00",
+      "nexus_archive_sha256": "81accdde883a1289a5d5b18acd48817da7278ffa8d1a25c609afd9081a8b146f",
+      "nexus_dll_sha256": "15aba776e44300ecd6f339bcffa9e3a1206929b3ae9a1e0a16c93b64d1895589",
+      "archive_sha256": "81accdde883a1289a5d5b18acd48817da7278ffa8d1a25c609afd9081a8b146f",
+      "dll_sha256": "15aba776e44300ecd6f339bcffa9e3a1206929b3ae9a1e0a16c93b64d1895589",
+      "bilingual_change_note_sha256": "e506df6baa57490a63586947d40518be786277a190c29fa0b0770adcc552b808"
     },
     "GearCompare": {
       "nexus": 2190,
